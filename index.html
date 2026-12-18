@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Beyonde Trader Pro</title>
+  <title>Beyonde Trader Pro – Teknisk & Fundamental Analys</title>
   <meta name="theme-color" content="#00e5a0" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/jpeg" href="./Beyondetrader_2.jpg" />
@@ -22,203 +22,325 @@
       </div>
       <div class="topbar-controls">
         <select id="symbolSelect" class="select"></select>
-        <input id="tickerInput" class="input" type="text" placeholder="t.ex. VOLV-B.ST, TSLA" />
-        <input id="avKeyInput" class="input" type="password" placeholder="Alpha Vantage nyckel (valfri)" style="width:185px;" />
-        <button id="fetchBtn" class="btn btn-primary" data-i18n="fetch_live">Hämta Live</button>
+        <input id="tickerInput" class="input" type="text" list="tickerSuggestions" placeholder="Sök aktie / ticker (t.ex. AAPL, VOLV-B.ST)" style="min-width:210px;" />
+        <datalist id="tickerSuggestions">
+          <option value="AAPL">Apple Inc. (AAPL)</option>
+          <option value="MSFT">Microsoft (MSFT)</option>
+          <option value="NVDA">NVIDIA (NVDA)</option>
+          <option value="TSLA">Tesla (TSLA)</option>
+          <option value="AMZN">Amazon (AMZN)</option>
+          <option value="GOOGL">Alphabet (GOOGL)</option>
+          <option value="VOLV-B.ST">Volvo B (VOLV-B.ST)</option>
+          <option value="ERIC-B.ST">Ericsson B (ERIC-B.ST)</option>
+          <option value="HM-B.ST">H&amp;M B (HM-B.ST)</option>
+          <option value="ATCO-A.ST">Atlas Copco A (ATCO-A.ST)</option>
+          <option value="INVE-B.ST">Investor B (INVE-B.ST)</option>
+          <option value="SAAB-B.ST">Saab B (SAAB-B.ST)</option>
+        </datalist>
+        <button id="autoFetchBtn" class="btn btn-auto">⚡ Sök &amp; Hämta All Data</button>
         <label class="btn file-label">
-          <span data-i18n="import_csv">Importera CSV</span>
+          <span>CSV In</span>
           <input id="csvInput" type="file" accept=".csv" />
         </label>
-        <button id="exportCsvBtn" class="btn" data-i18n="export_csv">Exportera CSV</button>
-        <button id="langBtn" class="btn">EN</button>
+        <button id="exportCsvBtn" class="btn">CSV Ut</button>
       </div>
     </header>
 
-    <div id="statusBar" class="status-bar" style="margin-bottom:12px;">Redo – ladda aktie live, importera CSV eller använd bevakningslistan.</div>
+    <div class="status-bar">
+      <span id="statusText">Skriv en aktie eller ticker och klicka på "⚡ Sök &amp; Hämta All Data" – helt utan koder eller nycklar.</span>
+      <span id="dataSourceBadge" class="badge badge-sim">VOLV-B.ST • Startdata</span>
+    </div>
 
+    <!-- HUVUDUPPDELNING: TEKNISK ANALYS vs FUNDAMENTAL ANALYS vs VERKTYG -->
     <nav class="tabs">
-      <button class="tab-btn active" data-tab="overview" data-i18n="tab_overview">Översikt & Grafer</button>
-      <button class="tab-btn" data-tab="watchlist" data-i18n="tab_watchlist">Watchlist, Larm & Signaler</button>
-      <button class="tab-btn" data-tab="backtest" data-i18n="tab_backtest">Backtest A/B, OOS & Heatmap</button>
-      <button class="tab-btn" data-tab="journal" data-i18n="tab_journal">Handelsjournal, Risk & Backup</button>
+      <button class="tab-btn active" data-tab="technical">📈 Teknisk Analys</button>
+      <button class="tab-btn tab-fund" data-tab="fundamental">📊 Fundamental Analys</button>
+      <button class="tab-btn" data-tab="tools">🧰 Journal, Risk &amp; Backup</button>
     </nav>
 
-    <!-- TAB 1: OVERVIEW -->
-    <section id="tab-overview" class="tab-panel active">
-      <div class="grid-6">
-        <div class="kpi"><div class="kpi-label">Senaste Pris</div><div id="kpiPrice" class="kpi-value">–</div></div>
-        <div class="kpi"><div class="kpi-label">Daglig Förändring</div><div id="kpiChange" class="kpi-value">–</div></div>
-        <div class="kpi"><div class="kpi-label">RSI (14)</div><div id="kpiRsi" class="kpi-value">–</div></div>
-        <div class="kpi"><div class="kpi-label">Trend vs SMA200</div><div id="kpiTrend" class="kpi-value">–</div></div>
-        <div class="kpi"><div class="kpi-label">ATR (14)</div><div id="kpiAtr" class="kpi-value warn">–</div></div>
-        <div class="kpi"><div class="kpi-label">Bollinger (20,2)</div><div id="kpiBb" class="kpi-value" style="font-size:0.95rem;">–</div></div>
+    <!-- 1. TEKNISK ANALYS -->
+    <section id="tab-technical" class="tab-panel active">
+      <div class="subtabs">
+        <button class="subtab-btn active" data-group="tech" data-sub="tech-chart">Graf &amp; Indikatorer</button>
+        <button class="subtab-btn" data-group="tech" data-sub="tech-watchlist">Watchlist, Larm &amp; Korrelation</button>
+        <button class="subtab-btn" data-group="tech" data-sub="tech-backtest">Backtest A/B, OOS &amp; Heatmap</button>
+        <button class="subtab-btn" data-group="tech" data-sub="tech-compare">1-mot-1 &amp; Utdelning</button>
       </div>
 
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title" data-i18n="price_chart">Prisgraf (SMA20, Bollinger & Signaler)</div>
-          <div style="display:flex; flex-wrap:wrap; gap:8px;">
-            <button id="btnLine" class="btn btn-sm" data-i18n="mode_line">Linje</button>
-            <button id="btnCandles" class="btn btn-sm btn-primary" data-i18n="mode_candles">Candlesticks + Volym</button>
-            <button id="btnBB" class="btn btn-sm" data-i18n="toggle_bb">Bollinger Bands</button>
+      <div id="tech-chart" class="subpanel active" data-group="tech">
+        <div class="grid-6">
+          <div class="kpi"><div class="kpi-label">Senaste Pris</div><div id="kpiPrice" class="kpi-value">–</div></div>
+          <div class="kpi"><div class="kpi-label">Daglig Förändring</div><div id="kpiChange" class="kpi-value">–</div></div>
+          <div class="kpi"><div class="kpi-label">RSI (14)</div><div id="kpiRsi" class="kpi-value">–</div></div>
+          <div class="kpi"><div class="kpi-label">Trend vs SMA200</div><div id="kpiTrend" class="kpi-value">–</div></div>
+          <div class="kpi"><div class="kpi-label">ATR (14)</div><div id="kpiAtr" class="kpi-value warn">–</div></div>
+          <div class="kpi"><div class="kpi-label">Bollinger (20,2)</div><div id="kpiBb" class="kpi-value" style="font-size:0.95rem;">–</div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Teknisk Prisgraf (SMA20, Bollinger Bands &amp; Köp/Sälj-markörer)</div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              <button id="btnLine" class="btn btn-sm">Linje</button>
+              <button id="btnCandles" class="btn btn-sm btn-primary">Candlesticks + Volym</button>
+              <button id="btnBB" class="btn btn-sm">Bollinger Bands</button>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="priceCanvas"></canvas>
           </div>
         </div>
-        <div class="chart-wrap">
-          <canvas id="priceCanvas"></canvas>
+      </div>
+
+      <div id="tech-watchlist" class="subpanel" data-group="tech">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Bevakningslista – Tekniska Signaler &amp; Larm</div></div>
+          <div class="form-row">
+            <div class="field"><label>Sök ticker</label><input id="wlSearch" class="input" placeholder="t.ex. AAPL" /></div>
+            <div class="field">
+              <label>Signalfilter</label>
+              <select id="wlSigFilter" class="select">
+                <option value="ALL">Alla</option>
+                <option value="BUY">BUY</option>
+                <option value="SELL">SELL</option>
+                <option value="HOLD">HOLD</option>
+              </select>
+            </div>
+            <label style="display:flex; align-items:center; gap:6px; font-size:0.84rem; padding-bottom:8px;">
+              <input id="alertEnabled" type="checkbox" /> Aktivera Larm
+            </label>
+            <div class="field">
+              <label>Larmvillkor</label>
+              <select id="alertType" class="select">
+                <option value="rsi_lt">RSI &lt; värde</option>
+                <option value="rsi_gt">RSI &gt; värde</option>
+                <option value="above_sma200">Pris &gt; SMA200</option>
+                <option value="below_sma200">Pris &lt; SMA200</option>
+              </select>
+            </div>
+            <div class="field"><label>Tröskelvärde</label><input id="alertVal" class="input" type="number" value="35" /></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Ticker</th><th>Pris</th><th>Dag %</th><th>RSI (14)</th><th>SMA200</th><th>Signal</th><th></th></tr>
+              </thead>
+              <tbody id="watchlistBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><div class="card-title">Korrelationsmatris (120 dagar)</div></div>
+          <div class="table-wrap"><table id="corrTable"></table></div>
         </div>
       </div>
+
+      <div id="tech-backtest" class="subpanel" data-group="tech">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Strategijämförelse (Strategi A vs Strategi B)</div></div>
+          <div class="form-row">
+            <div class="field">
+              <label>Strategi A</label>
+              <select id="stratA" class="select">
+                <option value="sma_cross">SMA 20/50 Cross</option>
+                <option value="rsi_mean">RSI Mean Reversion</option>
+                <option value="macd_trend">MACD Trend</option>
+                <option value="custom">Custom Builder</option>
+                <option value="buy_hold">Buy &amp; Hold</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Strategi B</label>
+              <select id="stratB" class="select">
+                <option value="buy_hold">Buy &amp; Hold</option>
+                <option value="sma_cross">SMA 20/50 Cross</option>
+                <option value="rsi_mean">RSI Mean Reversion</option>
+                <option value="macd_trend">MACD Trend</option>
+              </select>
+            </div>
+            <div class="field"><label>Startkapital (kr)</label><input id="btCapital" class="input" type="number" value="100000" /></div>
+            <div class="field">
+              <label>Period / Walk-Forward</label>
+              <select id="btSplit" class="select">
+                <option value="1.0">100% (Full historik)</option>
+                <option value="0.7">70% (Träningsperiod)</option>
+                <option value="0.5">50% (Halv period)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="card" style="background:rgba(6,11,22,0.68); padding:12px; margin-bottom:12px;">
+            <div class="card-title" style="font-size:0.88rem; margin-bottom:8px;">Custom Strategy Builder (utan kod)</div>
+            <div class="form-row" style="margin-bottom:0;">
+              <div class="field">
+                <label>Entréregel</label>
+                <select id="cEntryMode" class="select">
+                  <option value="rsi">RSI &lt; värde</option>
+                  <option value="macd">MACD korsar upp</option>
+                  <option value="ema_cross">EMA 12/26 korsar upp</option>
+                </select>
+              </div>
+              <div class="field"><label>Köp om RSI &lt;</label><input id="cRsiBuy" class="input" type="number" value="35" /></div>
+              <div class="field"><label>Sälj om RSI &gt;</label><input id="cRsiSell" class="input" type="number" value="68" /></div>
+              <div class="field"><label>SMA-filter</label><input id="cSma" class="input" type="number" value="200" /></div>
+              <label style="display:flex; align-items:center; gap:6px; font-size:0.84rem; padding-bottom:8px;">
+                <input id="cUseSma" type="checkbox" checked /> Kräv Pris &gt; SMA
+              </label>
+            </div>
+          </div>
+
+          <div class="grid-4">
+            <div class="kpi"><div class="kpi-label">Avkastning A</div><div id="btRetA" class="kpi-value">–</div></div>
+            <div class="kpi"><div class="kpi-label">Max Drawdown A</div><div id="btDdA" class="kpi-value neg">–</div></div>
+            <div class="kpi"><div class="kpi-label">Win Rate A</div><div id="btWinA" class="kpi-value">–</div></div>
+            <div class="kpi"><div class="kpi-label">Avkastning B</div><div id="btRetB" class="kpi-value">–</div></div>
+          </div>
+
+          <div class="grid-6">
+            <div class="kpi"><div class="kpi-label">Sharpe Ratio</div><div id="mSharpe" class="kpi-value">–</div></div>
+            <div class="kpi"><div class="kpi-label">Sortino Ratio</div><div id="mSortino" class="kpi-value">–</div></div>
+            <div class="kpi"><div class="kpi-label">Calmar Ratio</div><div id="mCalmar" class="kpi-value">–</div></div>
+            <div class="kpi"><div class="kpi-label">Max Svit (W/L)</div><div id="mStreak" class="kpi-value" style="font-size:1.05rem;">–</div></div>
+            <div class="kpi"><div class="kpi-label">Snitt R-multipel</div><div id="mAvgR" class="kpi-value">–</div></div>
+            <div class="kpi"><div class="kpi-label">Antal Affärer</div><div id="mTrades" class="kpi-value">–</div></div>
+          </div>
+
+          <div class="grid-2">
+            <div class="chart-wrap sm"><canvas id="equityCanvas"></canvas></div>
+            <div class="chart-wrap sm"><canvas id="ddCanvas"></canvas></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><div class="card-title">Månatlig Avkastnings-heatmap (Strategi A)</div></div>
+          <div class="table-wrap"><table id="heatmapTable" class="heatmap-table"></table></div>
+        </div>
+      </div>
+      <div id="tech-compare" class="subpanel" data-group="tech">
+        <div class="grid-2">
+          <div class="card" style="margin-bottom:0;">
+            <div class="card-header"><div class="card-title">1-mot-1 Aktiejämförelse (Aktiv vs Jämförelseaktie)</div></div>
+            <div class="form-row">
+              <div class="field">
+                <label>Jämför med aktie</label>
+                <input id="cmpSymbolInput" class="input" type="text" value="AAPL" placeholder="t.ex. AAPL, VOLV-B.ST, NVDA" />
+              </div>
+              <button id="runCompareBtn" class="btn btn-primary">⚖️ Jämför Nu</button>
+            </div>
+            <div class="grid-2" style="margin-bottom:10px;">
+              <div class="kpi"><div class="kpi-label">Aktiv Aktie (1 år %)</div><div id="cmpPerfA" class="kpi-value">–</div></div>
+              <div class="kpi"><div class="kpi-label">Jämförelseaktie (1 år %)</div><div id="cmpPerfB" class="kpi-value info">–</div></div>
+            </div>
+            <div class="chart-wrap sm" style="height:210px;"><canvas id="compareCanvas"></canvas></div>
+          </div>
+
+          <div class="card" style="margin-bottom:0;">
+            <div class="card-header"><div class="card-title">Utdelnings- &amp; DRIP-kalkylator (10 år)</div></div>
+            <div class="form-row">
+              <div class="field"><label>Startbelopp (kr)</label><input id="divCapital" class="input" type="number" value="100000" /></div>
+              <div class="field"><label>Direktavkastning %</label><input id="divYieldIn" class="input" type="number" step="0.1" value="4.5" /></div>
+              <div class="field"><label>Tillväxt %/år</label><input id="divGrowthIn" class="input" type="number" step="0.5" value="6.0" /></div>
+              <label style="display:flex; align-items:center; gap:6px; font-size:0.84rem; padding-bottom:8px;">
+                <input id="divDrip" type="checkbox" checked /> Återinvestera (DRIP)
+              </label>
+            </div>
+            <div class="grid-2" style="margin-bottom:10px;">
+              <div class="kpi"><div class="kpi-label">Utdelning År 1</div><div id="divYear1" class="kpi-value pos">–</div></div>
+              <div class="kpi"><div class="kpi-label">Utdelning År 10</div><div id="divYear10" class="kpi-value info">–</div></div>
+            </div>
+            <div class="chart-wrap sm" style="height:210px;"><canvas id="divCanvas"></canvas></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:16px;">
+          <div class="card-header"><div class="card-title">1-mot-1 Nyckeltalstabell</div></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Mått</th><th id="cmpHeadA">Aktiv</th><th id="cmpHeadB">Jämförelse</th></tr>
+              </thead>
+              <tbody id="cmpTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
     </section>
 
-    <!-- TAB 2: WATCHLIST & ALERTS -->
-    <section id="tab-watchlist" class="tab-panel">
+    <!-- 2. FUNDAMENTAL ANALYS -->
+    <section id="tab-fundamental" class="tab-panel">
       <div class="card">
         <div class="card-header">
-          <div class="card-title" data-i18n="watchlist_title">Bevakningslista – Filter, Larm & Dagens Signaler</div>
+          <div class="card-title" id="fundCompanyHeader">Bolagsöversikt &amp; Nyckeltal</div>
         </div>
-        <div class="form-row">
-          <div class="field"><label>Sök ticker</label><input id="wlSearch" class="input" placeholder="t.ex. AAPL" /></div>
-          <div class="field">
-            <label>Signalfilter</label>
-            <select id="wlSigFilter" class="select">
-              <option value="ALL">Alla</option>
-              <option value="BUY">BUY</option>
-              <option value="SELL">SELL</option>
-              <option value="HOLD">HOLD</option>
-            </select>
-          </div>
-          <label style="display:flex; align-items:center; gap:6px; font-size:0.84rem; padding-bottom:8px;">
-            <input id="alertEnabled" type="checkbox" /> Aktivera Larm
-          </label>
-          <div class="field">
-            <label>Larmvillkor</label>
-            <select id="alertType" class="select">
-              <option value="rsi_lt">RSI &lt; värde</option>
-              <option value="rsi_gt">RSI &gt; värde</option>
-              <option value="above_sma200">Pris &gt; SMA200</option>
-              <option value="below_sma200">Pris &lt; SMA200</option>
-            </select>
-          </div>
-          <div class="field"><label>Tröskelvärde</label><input id="alertVal" class="input" type="number" value="35" /></div>
+        <div class="grid-6">
+          <div class="kpi"><div class="kpi-label">P/E-tal</div><div id="fPe" class="kpi-value">–</div></div>
+          <div class="kpi"><div class="kpi-label">P/B-tal</div><div id="fPb" class="kpi-value">–</div></div>
+          <div class="kpi"><div class="kpi-label">ROE</div><div id="fRoe" class="kpi-value pos">–</div></div>
+          <div class="kpi"><div class="kpi-label">ROIC</div><div id="fRoic" class="kpi-value info">–</div></div>
+          <div class="kpi"><div class="kpi-label">Skuld / Eget Kap.</div><div id="fDe" class="kpi-value">–</div></div>
+          <div class="kpi"><div class="kpi-label">Fundamentalpoäng</div><div id="fScore" class="kpi-value">–</div></div>
         </div>
+        <div class="kpi" style="display:inline-block; padding:8px 14px;">
+          <span class="kpi-label" style="margin-right:8px;">Direktavkastning:</span>
+          <strong id="fDiv" class="pos">–</strong>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- DCF Värderingsmodell -->
+        <div class="card">
+          <div class="card-header"><div class="card-title">DCF Värderingsmodell (Motiverat Värde)</div></div>
+          <div class="form-row">
+            <div class="field"><label>Vinst / Aktie (EPS)</label><input id="dcfEps" class="input" type="number" step="0.1" value="10" /></div>
+            <div class="field"><label>Tillväxt % (5 år)</label><input id="dcfGrowth" class="input" type="number" step="0.5" value="10" /></div>
+            <div class="field"><label>Avkastningskrav %</label><input id="dcfDisc" class="input" type="number" step="0.5" value="9.5" /></div>
+            <div class="field"><label>Evig tillväxt %</label><input id="dcfTerm" class="input" type="number" step="0.25" value="2.5" /></div>
+          </div>
+          <div class="grid-2" style="margin-bottom:10px;">
+            <div class="kpi"><div class="kpi-label">DCF Motiverat Värde</div><div id="dcfIntrinsic" class="kpi-value pos">–</div></div>
+            <div class="kpi"><div class="kpi-label">Säkerhetsmarginal</div><div id="dcfMargin" class="kpi-value">–</div></div>
+          </div>
+          <div class="chart-wrap sm" style="height:190px;"><canvas id="dcfCanvas"></canvas></div>
+        </div>
+
+        <!-- Kvalitetschecklista & Redigera Nyckeltal -->
+        <div class="card">
+          <div class="card-header"><div class="card-title">Fundamental Kvalitetschecklista</div></div>
+          <div id="fundChecklist"></div>
+          <div class="card-title" style="font-size:0.88rem; margin:12px 0 8px;">Justera Nyckeltal från Rapport</div>
+          <div class="form-row" style="margin-bottom:0;">
+            <div class="field" style="min-width:85px;"><label>P/E</label><input id="inPe" class="input" type="number" step="0.1" /></div>
+            <div class="field" style="min-width:85px;"><label>P/B</label><input id="inPb" class="input" type="number" step="0.1" /></div>
+            <div class="field" style="min-width:85px;"><label>ROE %</label><input id="inRoe" class="input" type="number" step="0.1" /></div>
+            <div class="field" style="min-width:85px;"><label>ROIC %</label><input id="inRoic" class="input" type="number" step="0.1" /></div>
+            <div class="field" style="min-width:85px;"><label>D/E</label><input id="inDe" class="input" type="number" step="0.01" /></div>
+            <div class="field" style="min-width:85px;"><label>Utd. %</label><input id="inDiv" class="input" type="number" step="0.1" /></div>
+            <div class="field" style="min-width:85px;"><label>EPS-tillv %</label><input id="inEpsGrowth" class="input" type="number" step="0.1" /></div>
+            <button id="saveFundBtn" class="btn btn-primary btn-sm">Spara</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div class="card-title">Fundamental Screener – Alla Aktier i Bevakningslistan</div></div>
         <div class="table-wrap">
           <table>
             <thead>
-              <tr>
-                <th>Ticker</th><th>Pris</th><th>Dag %</th><th>RSI (14)</th><th>SMA200</th><th>Signal</th><th></th>
-              </tr>
+              <tr><th>Ticker</th><th>Kurs</th><th>P/E</th><th>P/B</th><th>ROE</th><th>Skuld/EK</th><th>Utdelning</th><th>Poäng</th><th></th></tr>
             </thead>
-            <tbody id="watchlistBody"></tbody>
+            <tbody id="fundScreenerBody"></tbody>
           </table>
         </div>
       </div>
-
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title" data-i18n="corr_title">Korrelationsmatris (120 dagar)</div>
-        </div>
-        <div class="table-wrap">
-          <table id="corrTable"></table>
-        </div>
-      </div>
     </section>
 
-    <!-- TAB 3: BACKTEST A/B, OOS & HEATMAP -->
-    <section id="tab-backtest" class="tab-panel">
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title" data-i18n="bt_title">Strategijämförelse (Strategi A vs Strategi B)</div>
-        </div>
-        <div class="form-row">
-          <div class="field">
-            <label>Strategi A</label>
-            <select id="stratA" class="select">
-              <option value="sma_cross">SMA 20/50 Cross</option>
-              <option value="rsi_mean">RSI Mean Reversion</option>
-              <option value="macd_trend">MACD Trend</option>
-              <option value="custom">Custom Builder</option>
-              <option value="buy_hold">Buy & Hold</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>Strategi B</label>
-            <select id="stratB" class="select">
-              <option value="buy_hold">Buy & Hold</option>
-              <option value="sma_cross">SMA 20/50 Cross</option>
-              <option value="rsi_mean">RSI Mean Reversion</option>
-              <option value="macd_trend">MACD Trend</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>Startkapital (kr)</label>
-            <input id="btCapital" class="input" type="number" value="100000" />
-          </div>
-          <div class="field">
-            <label>Period / Walk-Forward</label>
-            <select id="btSplit" class="select">
-              <option value="1.0">100% (Full historik)</option>
-              <option value="0.7">70% (Träningsperiod)</option>
-              <option value="0.5">50% (Halv period)</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="card" style="background:rgba(6,11,22,0.68); padding:12px; margin-bottom:12px;">
-          <div class="card-title" style="font-size:0.88rem; margin-bottom:8px;" data-i18n="custom_builder">Custom Strategy Builder (utan kod)</div>
-          <div class="form-row" style="margin-bottom:0;">
-            <div class="field">
-              <label>Entréregel</label>
-              <select id="cEntryMode" class="select">
-                <option value="rsi">RSI &lt; värde</option>
-                <option value="macd">MACD korsar upp</option>
-                <option value="ema_cross">EMA 12/26 korsar upp</option>
-              </select>
-            </div>
-            <div class="field"><label>Köp om RSI &lt;</label><input id="cRsiBuy" class="input" type="number" value="35" /></div>
-            <div class="field"><label>Sälj om RSI &gt;</label><input id="cRsiSell" class="input" type="number" value="68" /></div>
-            <div class="field"><label>SMA-filter</label><input id="cSma" class="input" type="number" value="200" /></div>
-            <label style="display:flex; align-items:center; gap:6px; font-size:0.84rem; padding-bottom:8px;">
-              <input id="cUseSma" type="checkbox" checked /> Kräv Pris &gt; SMA
-            </label>
-          </div>
-        </div>
-
-        <div class="grid-4">
-          <div class="kpi"><div class="kpi-label">Avkastning A</div><div id="btRetA" class="kpi-value">–</div></div>
-          <div class="kpi"><div class="kpi-label">Max Drawdown A</div><div id="btDdA" class="kpi-value neg">–</div></div>
-          <div class="kpi"><div class="kpi-label">Win Rate A</div><div id="btWinA" class="kpi-value">–</div></div>
-          <div class="kpi"><div class="kpi-label">Avkastning B</div><div id="btRetB" class="kpi-value">–</div></div>
-        </div>
-
-        <div class="grid-6">
-          <div class="kpi"><div class="kpi-label">Sharpe Ratio</div><div id="mSharpe" class="kpi-value">–</div></div>
-          <div class="kpi"><div class="kpi-label">Sortino Ratio</div><div id="mSortino" class="kpi-value">–</div></div>
-          <div class="kpi"><div class="kpi-label">Calmar Ratio</div><div id="mCalmar" class="kpi-value">–</div></div>
-          <div class="kpi"><div class="kpi-label">Max Svit (W/L)</div><div id="mStreak" class="kpi-value" style="font-size:1.05rem;">–</div></div>
-          <div class="kpi"><div class="kpi-label">Snitt R-multipel</div><div id="mAvgR" class="kpi-value">–</div></div>
-          <div class="kpi"><div class="kpi-label">Antal Affärer</div><div id="mTrades" class="kpi-value">–</div></div>
-        </div>
-
-        <div class="grid-2">
-          <div class="chart-wrap sm"><canvas id="equityCanvas"></canvas></div>
-          <div class="chart-wrap sm"><canvas id="ddCanvas"></canvas></div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title" data-i18n="heatmap_title">Månatlig Avkastnings-heatmap (Strategi A)</div>
-        </div>
-        <div class="table-wrap">
-          <table id="heatmapTable" class="heatmap-table"></table>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 4: JOURNAL, RISK & BACKUP -->
-    <section id="tab-journal" class="tab-panel">
+    <!-- 3. JOURNAL, RISK & BACKUP -->
+    <section id="tab-tools" class="tab-panel">
       <div class="grid-3">
         <div class="card" style="margin-bottom:0;">
-          <div class="card-header"><div class="card-title" data-i18n="risk_title">Position Sizing-kalkylator</div></div>
+          <div class="card-header"><div class="card-title">Position Sizing-kalkylator</div></div>
           <div class="form-row">
             <div class="field"><label>Kapital (kr)</label><input id="rsCap" class="input" type="number" value="100000" /></div>
             <div class="field"><label>Risk (%)</label><input id="rsRisk" class="input" type="number" step="0.5" value="1" /></div>
@@ -239,7 +361,7 @@
         </div>
 
         <div class="card" style="margin-bottom:0;">
-          <div class="card-header"><div class="card-title" data-i18n="backup_title">Backup & Återställning (JSON / CSV)</div></div>
+          <div class="card-header"><div class="card-title">Backup &amp; Återställning (JSON / CSV)</div></div>
           <div class="form-row" style="flex-direction:column; align-items:stretch;">
             <button id="exportJsonBtn" class="btn btn-primary">Ladda ner JSON-backup</button>
             <label class="btn file-label" style="justify-content:center;">
@@ -252,9 +374,7 @@
       </div>
 
       <div class="card" style="margin-top:16px;">
-        <div class="card-header">
-          <div class="card-title" data-i18n="journal_title">Egen Handelsjournal</div>
-        </div>
+        <div class="card-header"><div class="card-title">Egen Handelsjournal</div></div>
         <div class="form-row">
           <div class="field"><label>Aktie</label><input id="jSym" class="input" placeholder="VOLV-B.ST" /></div>
           <div class="field"><label>Antal</label><input id="jQty" class="input" type="number" value="50" /></div>
@@ -274,7 +394,7 @@
       </div>
     </section>
 
-    <div class="footer-note">Beyonde Trader Pro • PWA Offline Ready • Data sparas lokalt i din webbläsare</div>
+    <div class="footer-note">Beyonde Trader Pro • Teknisk &amp; Fundamental Analys • Utan koder eller nycklar</div>
   </div>
 
   <script src="./engine.js"></script>

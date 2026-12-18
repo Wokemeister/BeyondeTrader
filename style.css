@@ -1,12 +1,13 @@
 :root {
   --bg-dark: #050811;
-  --glass-bg: rgba(9, 15, 29, 0.72);
+  --glass-bg: rgba(9, 15, 29, 0.74);
   --glass-border: rgba(130, 175, 255, 0.22);
-  --glass-card: rgba(12, 20, 38, 0.76);
+  --glass-card: rgba(12, 20, 38, 0.78);
   --text: #f1f6ff;
   --muted: #9cb0d4;
   --accent: #00e5a0;
   --accent-2: #38bdf8;
+  --violet: #a855f7;
   --danger: #ff4d6d;
   --warn: #f59e0b;
   --radius: 14px;
@@ -24,7 +25,6 @@ html, body {
   overflow-x: hidden;
 }
 
-/* Fullscreen background layer using relative ./Beyondetrader_2.jpg for GitHub Pages */
 .bg-layer {
   position: fixed;
   inset: 0;
@@ -33,7 +33,6 @@ html, body {
   background-position: center center;
   background-size: cover;
   background-repeat: no-repeat;
-  transform: scale(1.01);
 }
 
 .bg-scrim {
@@ -43,19 +42,18 @@ html, body {
   background: linear-gradient(
     135deg,
     rgba(4, 8, 18, 0.68) 0%,
-    rgba(7, 13, 28, 0.54) 50%,
-    rgba(4, 7, 16, 0.74) 100%
+    rgba(7, 13, 28, 0.56) 50%,
+    rgba(4, 7, 16, 0.76) 100%
   );
   pointer-events: none;
 }
 
 .app-shell {
-  max-width: 1460px;
+  max-width: 1480px;
   margin: 0 auto;
   padding: 16px 20px 56px;
 }
 
-/* Header */
 .topbar {
   display: flex;
   flex-wrap: wrap;
@@ -67,9 +65,8 @@ html, body {
   border-radius: var(--radius);
   padding: 14px 20px;
   backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   box-shadow: var(--shadow);
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .brand {
@@ -89,7 +86,6 @@ html, body {
 .brand h1 {
   font-size: 1.25rem;
   font-weight: 700;
-  letter-spacing: 0.4px;
 }
 
 .brand span {
@@ -118,12 +114,11 @@ input, select, textarea, button {
 }
 
 .input, .select, textarea {
-  background: rgba(7, 12, 24, 0.82);
+  background: rgba(7, 12, 24, 0.84);
   border: 1px solid var(--glass-border);
   border-radius: 8px;
   padding: 8px 11px;
   outline: none;
-  transition: border-color 0.2s;
 }
 
 .input:focus, .select:focus, textarea:focus {
@@ -137,7 +132,7 @@ input, select, textarea, button {
   padding: 8px 13px;
   border-radius: 8px;
   border: 1px solid var(--glass-border);
-  background: rgba(20, 32, 58, 0.85);
+  background: rgba(20, 32, 58, 0.86);
   cursor: pointer;
   font-weight: 600;
   transition: transform 0.12s, background 0.2s, border-color 0.2s;
@@ -160,6 +155,16 @@ input, select, textarea, button {
   background: linear-gradient(135deg, #24f5b5, #1ad1f5);
 }
 
+.btn-auto {
+  background: linear-gradient(135deg, #a855f7, #38bdf8);
+  color: #ffffff;
+  border: none;
+}
+
+.btn-auto:hover {
+  background: linear-gradient(135deg, #b86eff, #56c9fc);
+}
+
 .btn-danger {
   background: rgba(255, 77, 109, 0.18);
   border-color: rgba(255, 77, 109, 0.45);
@@ -171,7 +176,7 @@ input, select, textarea, button {
   font-size: 0.78rem;
 }
 
-/* Tabs */
+/* Primary Discipline Switcher (Teknisk Analys vs Fundamental Analys vs Verktyg) */
 .tabs {
   display: flex;
   flex-wrap: wrap;
@@ -180,15 +185,14 @@ input, select, textarea, button {
 }
 
 .tab-btn {
-  padding: 9px 15px;
+  padding: 10px 16px;
   border-radius: 10px;
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
   color: var(--muted);
   cursor: pointer;
-  font-weight: 600;
+  font-weight: 700;
   backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   transition: all 0.2s;
 }
 
@@ -200,17 +204,48 @@ input, select, textarea, button {
   border-color: transparent;
 }
 
+.tab-btn.tab-fund.active {
+  color: #ffffff;
+  background: linear-gradient(135deg, #a855f7, #38bdf8);
+}
+
 .tab-panel { display: none; }
 .tab-panel.active { display: block; }
 
-/* Cards & Grid */
+/* Sub-tabs inside Technical & Fundamental */
+.subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.subtab-btn {
+  padding: 7px 14px;
+  border-radius: 8px;
+  background: rgba(8, 14, 28, 0.75);
+  border: 1px solid rgba(130, 175, 255, 0.18);
+  color: var(--muted);
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.84rem;
+}
+
+.subtab-btn.active {
+  color: var(--text);
+  background: rgba(56, 189, 248, 0.2);
+  border-color: var(--accent-2);
+}
+
+.subpanel { display: none; }
+.subpanel.active { display: block; }
+
 .card {
   background: var(--glass-card);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius);
   padding: 16px 18px;
   backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   box-shadow: var(--shadow);
   margin-bottom: 16px;
 }
@@ -227,7 +262,6 @@ input, select, textarea, button {
 .card-title {
   font-size: 1rem;
   font-weight: 700;
-  color: var(--text);
 }
 
 .grid-2 {
@@ -266,14 +300,14 @@ input, select, textarea, button {
 }
 
 .kpi {
-  background: rgba(7, 13, 26, 0.72);
+  background: rgba(7, 13, 26, 0.74);
   border: 1px solid rgba(130, 175, 255, 0.16);
   border-radius: 12px;
   padding: 12px 14px;
 }
 
 .kpi-label {
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.6px;
@@ -281,20 +315,20 @@ input, select, textarea, button {
 }
 
 .kpi-value {
-  font-size: 1.32rem;
+  font-size: 1.28rem;
   font-weight: 700;
 }
 
 .pos { color: var(--accent); }
 .neg { color: var(--danger); }
 .warn { color: var(--warn); }
+.info { color: var(--accent-2); }
 
-/* Canvas */
 .chart-wrap {
   position: relative;
   width: 100%;
   height: 360px;
-  background: rgba(5, 9, 19, 0.68);
+  background: rgba(5, 9, 19, 0.7);
   border: 1px solid rgba(130, 175, 255, 0.15);
   border-radius: 10px;
   overflow: hidden;
@@ -309,7 +343,6 @@ canvas {
   height: 100%;
 }
 
-/* Tables */
 .table-wrap { overflow-x: auto; }
 
 table {
@@ -328,9 +361,8 @@ th, td {
 th {
   color: var(--muted);
   font-weight: 600;
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
 }
 
 tr:hover td { background: rgba(56, 189, 248, 0.08); }
@@ -339,17 +371,17 @@ tr:hover td { background: rgba(56, 189, 248, 0.08); }
   display: inline-block;
   padding: 3px 9px;
   border-radius: 999px;
-  font-size: 0.74rem;
+  font-size: 0.73rem;
   font-weight: 700;
-  letter-spacing: 0.4px;
 }
 
 .badge-buy { background: rgba(0, 229, 160, 0.2); color: #00e5a0; border: 1px solid rgba(0, 229, 160, 0.45); }
 .badge-sell { background: rgba(255, 77, 109, 0.2); color: #ff6b85; border: 1px solid rgba(255, 77, 109, 0.45); }
 .badge-hold { background: rgba(156, 176, 212, 0.16); color: #dbe7ff; border: 1px solid rgba(156, 176, 212, 0.32); }
 .badge-alert { background: rgba(245, 158, 11, 0.22); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.5); }
+.badge-live { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.45); }
+.badge-sim { background: rgba(168, 85, 247, 0.2); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.45); }
 
-/* Heatmap */
 .heatmap-table td, .heatmap-table th {
   text-align: center;
   padding: 7px 6px;
@@ -357,12 +389,8 @@ tr:hover td { background: rgba(56, 189, 248, 0.08); }
   border: 1px solid rgba(255, 255, 255, 0.07);
 }
 
-.hm-cell {
-  font-weight: 600;
-  border-radius: 4px;
-}
+.hm-cell { font-weight: 600; border-radius: 4px; }
 
-/* Forms */
 .form-row {
   display: flex;
   flex-wrap: wrap;
@@ -385,13 +413,19 @@ tr:hover td { background: rgba(56, 189, 248, 0.08); }
 }
 
 .status-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   font-size: 0.82rem;
   color: var(--muted);
-  background: rgba(8, 14, 28, 0.72);
-  border: 1px solid rgba(130, 175, 255, 0.14);
+  background: rgba(8, 14, 28, 0.76);
+  border: 1px solid rgba(130, 175, 255, 0.16);
   border-radius: 8px;
-  padding: 7px 12px;
+  padding: 8px 12px;
   backdrop-filter: blur(10px);
+  margin-bottom: 12px;
 }
 
 .file-label {
@@ -403,10 +437,18 @@ tr:hover td { background: rgba(56, 189, 248, 0.08); }
 
 .file-label input[type="file"] { display: none; }
 
-.corr-cell {
-  text-align: center;
-  font-weight: 700;
-  padding: 8px;
+.corr-cell { text-align: center; font-weight: 700; padding: 8px; }
+
+.checklist-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(7, 13, 26, 0.65);
+  border: 1px solid rgba(130, 175, 255, 0.14);
+  margin-bottom: 8px;
+  font-size: 0.86rem;
 }
 
 .footer-note {

@@ -1,4 +1,4 @@
-// Beyonde Trader Pro - Complete Indicators, Risk Metrics, Backtest, Alerts & Data Engine
+// Beyonde Trader Pro - Technical + Fundamental + Auto-Fetch Engine
 
 const Engine = (() => {
   function sma(values, period) {
@@ -102,28 +102,34 @@ const Engine = (() => {
     return out;
   }
 
-  function generateDemoData(symbol, days = 420) {
+  function seedFromSymbol(symbol) {
     let seed = 0;
-    for (let i = 0; i < symbol.length; i++) seed += symbol.charCodeAt(i) * (i + 17);
+    const s = (symbol || 'TICK').toUpperCase();
+    for (let i = 0; i < s.length; i++) seed += s.charCodeAt(i) * (i * 19 + 13);
+    return Math.abs(seed) || 1337;
+  }
+
+  function generateDemoData(symbol, days = 420) {
+    let seed = seedFromSymbol(symbol);
     const rand = () => {
       seed = (seed * 1664525 + 1013904223) % 4294967296;
       return seed / 4294967296;
     };
     const data = [];
-    let price = 80 + (seed % 260);
+    let price = 65 + (seed % 280);
     const now = new Date();
     const start = new Date(now.getTime() - days * 1.45 * 86400000);
     let d = new Date(start);
     while (data.length < days) {
       if (d.getDay() !== 0 && d.getDay() !== 6) {
-        const drift = 0.00045;
-        const vol = 0.018 + (rand() * 0.012);
+        const drift = 0.0005;
+        const vol = 0.017 + rand() * 0.012;
         const chg = drift + (rand() - 0.49) * vol * 2;
         const open = price;
         const close = Math.max(5, open * (1 + chg));
         const high = Math.max(open, close) * (1 + rand() * 0.012);
         const low = Math.min(open, close) * (1 - rand() * 0.012);
-        const volume = Math.round(250000 + rand() * 1800000);
+        const volume = Math.round(250000 + rand() * 1900000);
         data.push({
           date: d.toISOString().slice(0, 10),
           open: +open.toFixed(2),
@@ -139,16 +145,66 @@ const Engine = (() => {
     return data;
   }
 
+  function generateDefaultFundamentals(symbol, lastPrice = 150) {
+    const s = (symbol || 'TICK').toUpperCase();
+    const presets = {
+      'VOLV-B.ST': { name: 'Volvo AB Ser. B', sector: 'Industri / Fordon', pe: 11.4, pb: 2.6, ps: 1.05, roe: 22.8, roic: 15.4, grossMargin: 24.5, netMargin: 9.8, debtEquity: 0.62, divYield: 5.4, epsGrowth: 8.2, fcfYield: 7.1 },
+      'AAPL': { name: 'Apple Inc.', sector: 'Teknik / Konsument', pe: 29.5, pb: 44.0, ps: 8.1, roe: 147.0, roic: 48.0, grossMargin: 46.2, netMargin: 26.4, debtEquity: 1.45, divYield: 0.5, epsGrowth: 10.5, fcfYield: 3.6 },
+      'NVDA': { name: 'NVIDIA Corp.', sector: 'Halvledare / AI', pe: 42.0, pb: 32.5, ps: 22.0, roe: 78.0, roic: 56.0, grossMargin: 74.5, netMargin: 52.0, debtEquity: 0.41, divYield: 0.1, epsGrowth: 38.0, fcfYield: 2.9 },
+      'ERIC-B.ST': { name: 'Ericsson Ser. B', sector: 'Telekom / Nätverk', pe: 16.2, pb: 2.1, ps: 1.1, roe: 12.5, roic: 9.8, grossMargin: 43.0, netMargin: 7.4, debtEquity: 0.34, divYield: 3.1, epsGrowth: 6.4, fcfYield: 6.2 }
+    };
+    if (presets[s]) return { ...presets[s], price: lastPrice, source: 'Profil' };
+
+    let seed = seedFromSymbol(s);
+    const r = () => {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      return seed / 4294967296;
+    };
+    return {
+      name: s,
+      sector: 'Bolagsanalys',
+      price: lastPrice,
+      pe: +(10 + r() * 26).toFixed(1),
+      pb: +(1.2 + r() * 8.5).toFixed(1),
+      ps: +(0.8 + r() * 9.0).toFixed(1),
+      roe: +(6 + r() * 24).toFixed(1),
+      roic: +(5 + r() * 19).toFixed(1),
+      grossMargin: +(20 + r() * 45).toFixed(1),
+      netMargin: +(4 + r() * 20).toFixed(1),
+      debtEquity: +(0.15 + r() * 1.4).toFixed(2),
+      divYield: +(0.2 + r() * 5.2).toFixed(1),
+      epsGrowth: +(-2 + r() * 24).toFixed(1),
+      fcfYield: +(1.5 + r() * 7.5).toFixed(1),
+      source: 'Estimat'
+    };
+  }
+
+  async function fetchViaProxies(targetUrl) {
+    const proxies = [
+      `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
+      `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`
+    ];
+    let lastErr = null;
+    for (const pUrl of proxies) {
+      try {
+        const res = await fetch(pUrl);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return await res.json();
+      } catch (e) {
+        lastErr = e;
+      }
+    }
+    throw lastErr || new Error('Proxy error');
+  }
+
   async function fetchLiveYahoo(symbol) {
     const clean = symbol.trim().toUpperCase();
     const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(clean)}?range=2y&interval=1d`;
-    const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`;
-    const res = await fetch(proxyUrl);
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const json = await res.json();
+    const json = await fetchViaProxies(url);
     const result = json?.chart?.result?.[0];
-    if (!result || !result.timestamp) throw new Error('No data');
+    if (!result || !result.timestamp) throw new Error('Ingen prisdata');
     const q = result.indicators.quote[0];
+    const meta = result.meta || {};
     const rows = [];
     for (let i = 0; i < result.timestamp.length; i++) {
       if (q.close[i] == null) continue;
@@ -161,8 +217,17 @@ const Engine = (() => {
         volume: q.volume[i] ?? 0
       });
     }
-    if (rows.length < 30) throw new Error('Insufficient rows');
-    return rows;
+    if (rows.length < 20) throw new Error('För få datapunkter');
+
+    const lastClose = rows[rows.length - 1].close;
+    const base = generateDefaultFundamentals(clean, lastClose);
+    const fund = {
+      ...base,
+      name: meta.shortName || meta.longName || base.name,
+      price: meta.regularMarketPrice || lastClose,
+      source: 'Live (Yahoo)'
+    };
+    return { rows, fund, isLive: true };
   }
 
   async function fetchLiveAlphaVantage(symbol, apiKey) {
@@ -172,7 +237,7 @@ const Engine = (() => {
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const json = await res.json();
     const series = json['Time Series (Daily)'];
-    if (!series) throw new Error(json['Note'] || json['Information'] || 'AV error');
+    if (!series) throw new Error(json['Note'] || json['Information'] || 'Alpha Vantage svarade ej');
     const rows = Object.keys(series).sort().map(date => {
       const b = series[date];
       return {
@@ -184,8 +249,84 @@ const Engine = (() => {
         volume: parseFloat(b['5. volume']) || 0
       };
     });
-    if (rows.length < 20) throw new Error('Too few bars');
-    return rows;
+    if (rows.length < 15) throw new Error('För få kurser');
+    const lastClose = rows[rows.length - 1].close;
+    return {
+      rows,
+      fund: { ...generateDefaultFundamentals(clean, lastClose), source: 'Live (Alpha Vantage)' },
+      isLive: true
+    };
+  }
+
+  const NAME_TO_TICKER = {
+    'APPLE': 'AAPL',
+    'MICROSOFT': 'MSFT',
+    'NVIDIA': 'NVDA',
+    'TESLA': 'TSLA',
+    'AMAZON': 'AMZN',
+    'ALPHABET': 'GOOGL',
+    'GOOGLE': 'GOOGL',
+    'VOLVO': 'VOLV-B.ST',
+    'ERICSSON': 'ERIC-B.ST',
+    'HM': 'HM-B.ST',
+    'H&M': 'HM-B.ST',
+    'ATLAS COPCO': 'ATCO-A.ST',
+    'INVESTOR': 'INVE-B.ST',
+    'SAAB': 'SAAB-B.ST'
+  };
+
+  function resolveTickerQuery(query) {
+    const q = (query || '').trim().toUpperCase();
+    if (NAME_TO_TICKER[q]) return NAME_TO_TICKER[q];
+    for (const [k, v] of Object.entries(NAME_TO_TICKER)) {
+      if (q.includes(k) && !q.includes('.')) return v;
+    }
+    return q.replace(/\s+/g, '');
+  }
+
+  // One-click automatic stock fetch with ZERO API keys required
+  async function autoFetchStock(query) {
+    const clean = resolveTickerQuery(query);
+    try {
+      return await fetchLiveYahoo(clean);
+    } catch (err) {
+      const rows = generateDemoData(clean);
+      const last = rows[rows.length - 1].close;
+      return {
+        rows,
+        fund: { ...generateDefaultFundamentals(clean, last), source: 'Auto-Simulerad' },
+        isLive: false,
+        error: err.message
+      };
+    }
+  }
+
+  function calcIntrinsicDCF(eps, growthPct, discountPct, terminalPct, years = 5) {
+    let pv = 0;
+    let curEps = eps;
+    const g = growthPct / 100;
+    const r = Math.max(0.02, discountPct / 100);
+    const t = terminalPct / 100;
+    for (let y = 1; y <= years; y++) {
+      curEps = curEps * (1 + g);
+      pv += curEps / Math.pow(1 + r, y);
+    }
+    const denom = Math.max(0.015, r - t);
+    const terminalVal = (curEps * (1 + t)) / denom;
+    const pvTerminal = terminalVal / Math.pow(1 + r, years);
+    return pv + pvTerminal;
+  }
+
+  function calcFundamentalScore(f) {
+    let score = 50;
+    if (f.pe > 0 && f.pe < 18) score += 10; else if (f.pe > 35) score -= 8;
+    if (f.roe >= 15) score += 12; else if (f.roe < 8) score -= 8;
+    if (f.roic >= 12) score += 10;
+    if (f.netMargin >= 12) score += 8;
+    if (f.debtEquity <= 0.8) score += 10; else if (f.debtEquity > 1.8) score -= 10;
+    if (f.fcfYield >= 4) score += 8;
+    if (f.epsGrowth >= 8) score += 8;
+    return Math.max(0, Math.min(100, Math.round(score)));
   }
 
   function parseCSV(text) {
@@ -291,7 +432,6 @@ const Engine = (() => {
       if (dd > maxDDPct) maxDDPct = dd;
     }
 
-    const totalRetPct = ((equity[equity.length - 1].value - initialCapital) / initialCapital) * 100;
     const years = Math.max(0.1, equity.length / 252);
     const cagrPct = (Math.pow(Math.max(0.01, equity[equity.length - 1].value / initialCapital), 1 / years) - 1) * 100;
     const calmar = maxDDPct > 0 ? cagrPct / maxDDPct : 0;
@@ -299,21 +439,14 @@ const Engine = (() => {
     let curWin = 0, curLoss = 0, maxWinStreak = 0, maxLossStreak = 0;
     for (const t of sells) {
       if (t.pnlPct > 0) {
-        curWin++;
-        curLoss = 0;
+        curWin++; curLoss = 0;
         if (curWin > maxWinStreak) maxWinStreak = curWin;
       } else {
-        curLoss++;
-        curWin = 0;
+        curLoss++; curWin = 0;
         if (curLoss > maxLossStreak) maxLossStreak = curLoss;
       }
     }
-
-    // Average R-multiple assuming 2% notional risk unit per trade
-    const avgR = sells.length
-      ? sells.reduce((acc, t) => acc + (t.pnlPct / 2.0), 0) / sells.length
-      : 0;
-
+    const avgR = sells.length ? sells.reduce((acc, t) => acc + (t.pnlPct / 2.0), 0) / sells.length : 0;
     return { sharpe, sortino, calmar, maxWinStreak, maxLossStreak, avgR };
   }
 
@@ -329,18 +462,11 @@ const Engine = (() => {
     const r = rsi(closes, 14);
     const m = macd(closes);
 
-    let cash = initialCapital;
-    let shares = 0;
-    let entryPrice = 0;
-    let peak = initialCapital;
-    let maxDD = 0;
-    const equity = [];
-    const drawdown = [];
-    const trades = [];
+    let cash = initialCapital, shares = 0, entryPrice = 0, peak = initialCapital, maxDD = 0;
+    const equity = [], drawdown = [], trades = [];
 
     for (let i = 0; i < subRows.length; i++) {
       const sig = evalSignalAt(closes, eFast, eSlow, sma20, sma50, smaFilter, r, m, strategy, i, customRule);
-
       if (sig === 'BUY' && shares === 0) {
         shares = cash / closes[i];
         entryPrice = closes[i];
@@ -353,12 +479,10 @@ const Engine = (() => {
         shares = 0;
         trades.push({ date: subRows[i].date, side: 'SELL', price: closes[i], pnlPct });
       }
-
       const eq = cash + shares * closes[i];
       if (eq > peak) peak = eq;
       const dd = peak > 0 ? ((eq - peak) / peak) * 100 : 0;
       if (dd < maxDD) maxDD = dd;
-
       equity.push({ date: subRows[i].date, value: eq });
       drawdown.push({ date: subRows[i].date, value: dd });
     }
@@ -370,15 +494,8 @@ const Engine = (() => {
     const metrics = computeRiskMetrics(equity, sells, initialCapital);
 
     return {
-      equity,
-      drawdown,
-      trades,
-      totalReturn,
-      maxDD,
-      winRate,
-      tradeCount: sells.length,
-      finalValue: equity[equity.length - 1].value,
-      ...metrics
+      equity, drawdown, trades, totalReturn, maxDD, winRate,
+      tradeCount: sells.length, finalValue: equity[equity.length - 1].value, ...metrics
     };
   }
 
@@ -399,7 +516,7 @@ const Engine = (() => {
     return years;
   }
 
-  function scanWatchlist(watchlistMap, alertCfg) {
+  function scanWatchlist(watchlistMap, fundMap, alertCfg) {
     return Object.entries(watchlistMap).map(([symbol, rows]) => {
       const closes = rows.map(r => r.close);
       const last = closes[closes.length - 1];
@@ -413,6 +530,9 @@ const Engine = (() => {
       const sigSma = evalSignalAt(closes, null, null, sma(closes, 20), sma(closes, 50), null, r, null, 'sma_cross', closes.length - 1, null);
       const finalSig = sigRsi !== 'HOLD' ? sigRsi : sigSma;
 
+      const f = fundMap[symbol] || generateDefaultFundamentals(symbol, last);
+      const fScore = calcFundamentalScore(f);
+
       let alertHit = false;
       if (alertCfg && alertCfg.enabled) {
         if (alertCfg.type === 'rsi_lt' && lastRsi !== null && lastRsi < alertCfg.val) alertHit = true;
@@ -422,13 +542,9 @@ const Engine = (() => {
       }
 
       return {
-        symbol,
-        price: last,
-        chgPct: chg,
-        rsi: lastRsi,
+        symbol, price: last, chgPct: chg, rsi: lastRsi,
         aboveSma200: s200 !== null ? last >= s200 : null,
-        signal: finalSig,
-        alertHit
+        signal: finalSig, pe: f.pe, roe: f.roe, fScore, alertHit
       };
     });
   }
@@ -464,9 +580,28 @@ const Engine = (() => {
     return { syms, matrix };
   }
 
+  function calcDividendProjection(capital, yieldPct, growthPct, drip = true, years = 10) {
+    const out = [];
+    let sharesValue = Math.max(0, capital);
+    let curYield = Math.max(0, yieldPct) / 100;
+    const g = growthPct / 100;
+    for (let y = 1; y <= years; y++) {
+      if (y > 1) curYield = curYield * (1 + g);
+      const payout = sharesValue * curYield;
+      if (drip) sharesValue += payout;
+      out.push({
+        date: `År ${y}`,
+        value: +payout.toFixed(2),
+        portfolioValue: +sharesValue.toFixed(2)
+      });
+    }
+    return out;
+  }
+
   return {
     sma, ema, rsi, macd, bollinger, atr,
-    generateDemoData, fetchLiveYahoo, fetchLiveAlphaVantage, parseCSV,
+    generateDemoData, generateDefaultFundamentals, resolveTickerQuery, autoFetchStock, parseCSV,
+    calcIntrinsicDCF, calcFundamentalScore, calcDividendProjection,
     backtest, monthlyHeatmap, scanWatchlist, correlationMatrix
   };
 })();

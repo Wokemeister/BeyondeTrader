@@ -1,90 +1,64 @@
-// Beyonde Trader Pro - Complete UI Controller
+// Beyonde Trader Pro - Split Technical & Fundamental Analysis + One-Click Auto Fetch
 
 const I18N = {
   sv: {
-    tab_overview: 'Översikt & Grafer',
-    tab_watchlist: 'Watchlist, Larm & Signaler',
-    tab_backtest: 'Backtest A/B, OOS & Heatmap',
-    tab_journal: 'Handelsjournal, Risk & Backup',
-    fetch_live: 'Hämta Live',
-    import_csv: 'Importera CSV',
-    export_csv: 'Exportera CSV',
-    price_chart: 'Prisgraf (SMA20, Bollinger & Signaler)',
-    mode_line: 'Linje',
-    mode_candles: 'Candlesticks + Volym',
-    toggle_bb: 'Bollinger Bands',
-    watchlist_title: 'Bevakningslista – Filter, Larm & Dagens Signaler',
-    corr_title: 'Korrelationsmatris (120 dagar)',
-    bt_title: 'Strategijämförelse (Strategi A vs Strategi B)',
-    heatmap_title: 'Månatlig Avkastnings-heatmap (Strategi A)',
-    custom_builder: 'Custom Strategy Builder (utan kod)',
-    journal_title: 'Egen Handelsjournal',
-    risk_title: 'Position Sizing-kalkylator',
-    backup_title: 'Backup & Återställning (JSON / CSV)'
+    auto_fetch: '⚡ Auto-Hämta Aktie',
+    import_csv: 'CSV In',
+    export_csv: 'CSV Ut',
+    tab_tech: '📈 Teknisk Analys',
+    tab_fund: '📊 Fundamental Analys',
+    tab_tools: '🧰 Journal, Risk & Backup'
   },
   en: {
-    tab_overview: 'Overview & Charts',
-    tab_watchlist: 'Watchlist, Alerts & Signals',
-    tab_backtest: 'Backtest A/B, OOS & Heatmap',
-    tab_journal: 'Trade Journal, Risk & Backup',
-    fetch_live: 'Fetch Live',
-    import_csv: 'Import CSV',
-    export_csv: 'Export CSV',
-    price_chart: 'Price Chart (SMA20, Bollinger & Markers)',
-    mode_line: 'Line',
-    mode_candles: 'Candlesticks + Volume',
-    toggle_bb: 'Bollinger Bands',
-    watchlist_title: 'Watchlist – Filter, Alerts & Today’s Signals',
-    corr_title: 'Correlation Matrix (120 days)',
-    bt_title: 'Strategy Comparison (Strategy A vs Strategy B)',
-    heatmap_title: 'Monthly Returns Heatmap (Strategy A)',
-    custom_builder: 'Custom Strategy Builder (No-code)',
-    journal_title: 'Personal Trade Journal',
-    risk_title: 'Position Sizing Calculator',
-    backup_title: 'Backup & Restore (JSON / CSV)'
+    auto_fetch: '⚡ Auto-Fetch Stock',
+    import_csv: 'CSV In',
+    export_csv: 'CSV Out',
+    tab_tech: '📈 Technical Analysis',
+    tab_fund: '📊 Fundamental Analysis',
+    tab_tools: '🧰 Journal, Risk & Backup'
   }
 };
+
+const DEFAULT_SYMS = ['VOLV-B.ST', 'AAPL', 'NVDA', 'ERIC-B.ST'];
 
 const state = {
   lang: localStorage.getItem('bt_lang') || 'sv',
   chartMode: 'candles',
   showBB: true,
   activeSymbol: 'VOLV-B.ST',
-  watchlist: JSON.parse(localStorage.getItem('bt_watchlist') || 'null') || {
-    'VOLV-B.ST': Engine.generateDemoData('VOLV-B.ST'),
-    'AAPL': Engine.generateDemoData('AAPL'),
-    'NVDA': Engine.generateDemoData('NVDA'),
-    'ERIC-B.ST': Engine.generateDemoData('ERIC-B.ST')
-  },
+  watchlist: JSON.parse(localStorage.getItem('bt_watchlist') || 'null') || Object.fromEntries(
+    DEFAULT_SYMS.map(s => [s, Engine.generateDemoData(s)])
+  ),
+  fundamentals: JSON.parse(localStorage.getItem('bt_fundamentals') || 'null') || Object.fromEntries(
+    DEFAULT_SYMS.map(s => [s, Engine.generateDefaultFundamentals(s)])
+  ),
   journal: JSON.parse(localStorage.getItem('bt_journal') || '[]'),
   alertCfg: JSON.parse(localStorage.getItem('bt_alert') || 'null') || {
-    enabled: false,
-    type: 'rsi_lt',
-    val: 35
-  }
+    enabled: false, type: 'rsi_lt', val: 35
+  },
+  dataBadge: { sym: 'VOLV-B.ST', label: 'Startdata', isLive: false }
 };
 
 function saveStorage() {
   try {
     localStorage.setItem('bt_watchlist', JSON.stringify(state.watchlist));
+    localStorage.setItem('bt_fundamentals', JSON.stringify(state.fundamentals));
     localStorage.setItem('bt_journal', JSON.stringify(state.journal));
     localStorage.setItem('bt_alert', JSON.stringify(state.alertCfg));
     localStorage.setItem('bt_lang', state.lang);
   } catch (e) {}
 }
 
-function applyLang() {
-  const dict = I18N[state.lang];
-  document.querySelectorAll('[data-i18n]').forEach(el => {
-    const key = el.getAttribute('data-i18n');
-    if (dict[key]) el.textContent = dict[key];
-  });
-  document.getElementById('langBtn').textContent = state.lang === 'sv' ? 'EN' : 'SV';
+function setStatus(msg) {
+  const el = document.getElementById('statusText');
+  if (el) el.textContent = msg;
 }
 
-function setStatus(msg) {
-  const el = document.getElementById('statusBar');
-  if (el) el.textContent = msg;
+function updateDataBadge() {
+  const badge = document.getElementById('dataSourceBadge');
+  if (!badge) return;
+  badge.textContent = `${state.dataBadge.sym} • ${state.dataBadge.label}`;
+  badge.className = 'badge ' + (state.dataBadge.isLive ? 'badge-live' : 'badge-sim');
 }
 
 function refreshSymbolSelect() {
@@ -97,7 +71,35 @@ function refreshSymbolSelect() {
     .join('');
 }
 
-function renderOverview() {
+async function runAutoFetch(targetSym) {
+  const rawInput = (targetSym || document.getElementById('tickerInput').value || state.activeSymbol).trim();
+  if (!rawInput) return;
+  const inputSym = Engine.resolveTickerQuery(rawInput);
+  document.getElementById('tickerInput').value = inputSym;
+
+  setStatus(`Söker och hämtar all data för ${inputSym}...`);
+  const res = await Engine.autoFetchStock(inputSym);
+  state.watchlist[inputSym] = res.rows;
+  state.fundamentals[inputSym] = res.fund;
+  state.activeSymbol = inputSym;
+  state.dataBadge = {
+    sym: inputSym,
+    label: res.fund.source || (res.isLive ? 'Live' : 'Simulerad'),
+    isLive: !!res.isLive
+  };
+  saveStorage();
+  refreshSymbolSelect();
+  updateDataBadge();
+  renderAll();
+  setStatus(
+    res.isLive
+      ? `Klart! Live-kurser & nyckeltal hämtade automatiskt för ${inputSym} (${res.rows.length} dagar).`
+      : `Klart! Automatisk data laddad för ${inputSym} (${res.rows.length} dagar · ${res.fund.source}).`
+  );
+}
+
+// --- TECHNICAL ANALYSIS RENDERERS ---
+function renderTechnical() {
   const rows = state.watchlist[state.activeSymbol];
   if (!rows || !rows.length) return;
   const closes = rows.map(r => r.close);
@@ -127,20 +129,21 @@ function renderOverview() {
   if (s200 !== null) {
     kTrend.textContent = last >= s200 ? 'BULL (>SMA200)' : 'BEAR (<SMA200)';
     kTrend.className = 'kpi-value ' + (last >= s200 ? 'pos' : 'neg');
-  } else {
-    kTrend.textContent = '–';
-  }
+  } else kTrend.textContent = '–';
 
   document.getElementById('kpiAtr').textContent = lastAtr !== null ? lastAtr.toFixed(2) : '–';
   document.getElementById('kpiBb').textContent = (lastLower !== null && lastUpper !== null)
     ? `${lastLower.toFixed(1)} – ${lastUpper.toFixed(1)}` : '–';
 
   const stratA = document.getElementById('stratA')?.value || 'sma_cross';
-  const btRes = Engine.backtest(rows, stratA, 100000);
-  Charts.drawPriceChart(document.getElementById('priceCanvas'), rows, state.chartMode, state.showBB, btRes.trades);
+  const btMarkers = Engine.backtest(rows, stratA, 100000).trades;
+  Charts.drawPriceChart(document.getElementById('priceCanvas'), rows, state.chartMode, state.showBB, btMarkers);
+
+  renderWatchlistSub();
+  renderBacktestSub();
 }
 
-function renderWatchlist() {
+function renderWatchlistSub() {
   const search = (document.getElementById('wlSearch')?.value || '').trim().toUpperCase();
   const sigFilter = document.getElementById('wlSigFilter')?.value || 'ALL';
 
@@ -148,14 +151,13 @@ function renderWatchlist() {
   document.getElementById('alertType').value = state.alertCfg.type || 'rsi_lt';
   document.getElementById('alertVal').value = state.alertCfg.val ?? 35;
 
-  const items = Engine.scanWatchlist(state.watchlist, state.alertCfg).filter(it => {
+  const items = Engine.scanWatchlist(state.watchlist, state.fundamentals, state.alertCfg).filter(it => {
     const matchName = !search || it.symbol.toUpperCase().includes(search);
     const matchSig = sigFilter === 'ALL' || it.signal === sigFilter;
     return matchName && matchSig;
   });
 
-  const tbody = document.getElementById('watchlistBody');
-  tbody.innerHTML = items.map(it => {
+  document.getElementById('watchlistBody').innerHTML = items.map(it => {
     const badge = it.signal === 'BUY' ? 'badge-buy' : it.signal === 'SELL' ? 'badge-sell' : 'badge-hold';
     const alertTag = it.alertHit ? ' <span class="badge badge-alert">LARM</span>' : '';
     return `<tr>
@@ -165,7 +167,7 @@ function renderWatchlist() {
       <td>${it.rsi !== null ? it.rsi.toFixed(1) : '–'}</td>
       <td class="${it.aboveSma200 ? 'pos' : 'neg'}">${it.aboveSma200 === null ? '–' : (it.aboveSma200 ? 'Över' : 'Under')}</td>
       <td><span class="badge ${badge}">${it.signal}</span></td>
-      <td><button class="btn btn-sm" onclick="selectSymbol('${it.symbol}')">Visa</button></td>
+      <td><button class="btn btn-sm" onclick="selectSymbol('${it.symbol}')">Analysera</button></td>
     </tr>`;
   }).join('');
 
@@ -185,14 +187,7 @@ function renderWatchlist() {
   tbl.innerHTML = html;
 }
 
-window.selectSymbol = (sym) => {
-  state.activeSymbol = sym;
-  refreshSymbolSelect();
-  renderAll();
-  document.querySelector('[data-tab="overview"]').click();
-};
-
-function renderBacktest() {
+function renderBacktestSub() {
   const rows = state.watchlist[state.activeSymbol];
   if (!rows || !rows.length) return;
   const stratA = document.getElementById('stratA').value;
@@ -256,6 +251,110 @@ function renderBacktest() {
   document.getElementById('heatmapTable').innerHTML = hHtml;
 }
 
+// --- FUNDAMENTAL ANALYSIS RENDERERS ---
+function renderFundamental() {
+  const rows = state.watchlist[state.activeSymbol] || [];
+  const lastPrice = rows.length ? rows[rows.length - 1].close : 150;
+  const f = state.fundamentals[state.activeSymbol] || Engine.generateDefaultFundamentals(state.activeSymbol, lastPrice);
+  f.price = lastPrice;
+  state.fundamentals[state.activeSymbol] = f;
+
+  document.getElementById('fundCompanyHeader').textContent =
+    `${f.name || state.activeSymbol} (${state.activeSymbol}) – ${f.sector || 'Bolagsanalys'}`;
+
+  document.getElementById('fPe').textContent = f.pe.toFixed(1) + 'x';
+  document.getElementById('fPb').textContent = f.pb.toFixed(1) + 'x';
+  document.getElementById('fRoe').textContent = f.roe.toFixed(1) + '%';
+  document.getElementById('fRoic').textContent = f.roic.toFixed(1) + '%';
+  document.getElementById('fDe').textContent = f.debtEquity.toFixed(2);
+  document.getElementById('fDiv').textContent = f.divYield.toFixed(1) + '%';
+
+  const score = Engine.calcFundamentalScore(f);
+  const sEl = document.getElementById('fScore');
+  sEl.textContent = `${score} / 100`;
+  sEl.className = 'kpi-value ' + (score >= 70 ? 'pos' : score >= 45 ? 'warn' : 'neg');
+
+  // Populate editable inputs if symbol changed
+  document.getElementById('inPe').value = f.pe;
+  document.getElementById('inPb').value = f.pb;
+  document.getElementById('inRoe').value = f.roe;
+  document.getElementById('inRoic').value = f.roic;
+  document.getElementById('inDe').value = f.debtEquity;
+  document.getElementById('inDiv').value = f.divYield;
+  document.getElementById('inEpsGrowth').value = f.epsGrowth;
+
+  // DCF calculation
+  const estEps = f.pe > 0 ? +(lastPrice / f.pe).toFixed(2) : +(lastPrice * 0.06).toFixed(2);
+  document.getElementById('dcfEps').value = estEps;
+  const dcfGrowth = parseFloat(document.getElementById('dcfGrowth').value) || f.epsGrowth || 10;
+  const dcfDisc = parseFloat(document.getElementById('dcfDisc').value) || 9.5;
+  const dcfTerm = parseFloat(document.getElementById('dcfTerm').value) || 2.5;
+
+  const intrinsic = Engine.calcIntrinsicDCF(estEps, dcfGrowth, dcfDisc, dcfTerm, 5);
+  const diffPct = lastPrice > 0 ? ((intrinsic - lastPrice) / lastPrice) * 100 : 0;
+
+  document.getElementById('dcfIntrinsic').textContent = intrinsic.toFixed(2);
+  const mEl = document.getElementById('dcfMargin');
+  mEl.textContent = (diffPct >= 0 ? '+' : '') + diffPct.toFixed(1) + '%';
+  mEl.className = 'kpi-value ' + (diffPct >= 0 ? 'pos' : 'neg');
+
+  Charts.drawBarCompare(document.getElementById('dcfCanvas'), [
+    { label: 'Aktuell Kurs', value: lastPrice, color: '#38bdf8' },
+    { label: 'DCF Motiverat', value: intrinsic, color: diffPct >= 0 ? '#00e5a0' : '#f59e0b' }
+  ]);
+
+  // Quality checklist
+  const checks = [
+    { label: 'Lönsamhet (ROE ≥ 15%)', ok: f.roe >= 15, val: f.roe.toFixed(1) + '%' },
+    { label: 'Kapitalavkastning (ROIC ≥ 12%)', ok: f.roic >= 12, val: f.roic.toFixed(1) + '%' },
+    { label: 'Balansräkning (Skuld/Eget kapital ≤ 1.0)', ok: f.debtEquity <= 1.0, val: f.debtEquity.toFixed(2) },
+    { label: 'Värdering (P/E < 25)', ok: f.pe > 0 && f.pe < 25, val: f.pe.toFixed(1) + 'x' },
+    { label: 'Vinsttillväxt (EPS ≥ 6%)', ok: f.epsGrowth >= 6, val: f.epsGrowth.toFixed(1) + '%' }
+  ];
+  document.getElementById('fundChecklist').innerHTML = checks.map(c => `
+    <div class="checklist-item">
+      <span>${c.label}</span>
+      <span class="${c.ok ? 'pos' : 'neg'}" style="font-weight:700;">${c.ok ? '✓' : '✕'} ${c.val}</span>
+    </div>
+  `).join('');
+
+  // Peer / Watchlist fundamental screener table
+  const rowsAll = Object.keys(state.watchlist).map(sym => {
+    const rArr = state.watchlist[sym];
+    const p = rArr && rArr.length ? rArr[rArr.length - 1].close : 100;
+    const item = state.fundamentals[sym] || Engine.generateDefaultFundamentals(sym, p);
+    return { sym, p, ...item, sc: Engine.calcFundamentalScore(item) };
+  });
+
+  document.getElementById('fundScreenerBody').innerHTML = rowsAll.map(item => `
+    <tr>
+      <td><strong>${item.sym}</strong></td>
+      <td>${item.p.toFixed(2)}</td>
+      <td>${item.pe.toFixed(1)}x</td>
+      <td>${item.pb.toFixed(1)}x</td>
+      <td class="${item.roe >= 15 ? 'pos' : ''}">${item.roe.toFixed(1)}%</td>
+      <td class="${item.debtEquity <= 1.0 ? 'pos' : 'neg'}">${item.debtEquity.toFixed(2)}</td>
+      <td>${item.divYield.toFixed(1)}%</td>
+      <td><span class="badge ${item.sc >= 70 ? 'badge-buy' : item.sc >= 45 ? 'badge-hold' : 'badge-sell'}">${item.sc}/100</span></td>
+      <td><button class="btn btn-sm" onclick="selectSymbolFund('${item.sym}')">Välj</button></td>
+    </tr>
+  `).join('');
+}
+
+window.selectSymbol = (sym) => {
+  state.activeSymbol = sym;
+  refreshSymbolSelect();
+  renderAll();
+  switchMainTab('technical');
+};
+
+window.selectSymbolFund = (sym) => {
+  state.activeSymbol = sym;
+  refreshSymbolSelect();
+  renderAll();
+};
+
+// --- JOURNAL, RISK & BACKUP ---
 function renderJournal() {
   const tbody = document.getElementById('journalBody');
   let wins = 0, totalPnl = 0;
@@ -317,69 +416,143 @@ function downloadFile(filename, content, mime) {
   a.click();
 }
 
+function switchMainTab(tabName) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + tabName));
+  renderAll();
+}
+
+
+let compareSym = 'AAPL';
+
+async function triggerCompareFetch() {
+  const raw = (document.getElementById('cmpSymbolInput')?.value || 'AAPL').trim();
+  if (!raw) return;
+  const sym = Engine.resolveTickerQuery(raw);
+  compareSym = sym;
+  document.getElementById('cmpSymbolInput').value = sym;
+  if (!state.watchlist[sym]) {
+    setStatus(`Hämtar jämförelsedata för ${sym}...`);
+    const res = await Engine.autoFetchStock(sym);
+    state.watchlist[sym] = res.rows;
+    state.fundamentals[sym] = res.fund;
+    saveStorage();
+    refreshSymbolSelect();
+    setStatus(`Jämför ${state.activeSymbol} mot ${sym}.`);
+  }
+  renderCompareAndDividend();
+}
+
+function renderCompareAndDividend() {
+  const symA = state.activeSymbol;
+  const rowsA = state.watchlist[symA] || [];
+  const symB = compareSym === symA ? (Object.keys(state.watchlist).find(k => k !== symA) || 'AAPL') : compareSym;
+  const rowsB = state.watchlist[symB] || Engine.generateDemoData(symB);
+  const fA = state.fundamentals[symA] || Engine.generateDefaultFundamentals(symA, rowsA.at(-1)?.close || 100);
+  const fB = state.fundamentals[symB] || Engine.generateDefaultFundamentals(symB, rowsB.at(-1)?.close || 100);
+
+  const sliceA = rowsA.slice(-252);
+  const sliceB = rowsB.slice(-252);
+  const baseA = sliceA[0]?.close || 1;
+  const baseB = sliceB[0]?.close || 1;
+  const normA = sliceA.map(r => ({ date: r.date, value: +((r.close / baseA) * 100).toFixed(2) }));
+  const normB = sliceB.map(r => ({ date: r.date, value: +((r.close / baseB) * 100).toFixed(2) }));
+
+  const perfA = normA.length ? normA.at(-1).value - 100 : 0;
+  const perfB = normB.length ? normB.at(-1).value - 100 : 0;
+
+  const pAEl = document.getElementById('cmpPerfA');
+  const pBEl = document.getElementById('cmpPerfB');
+  if (pAEl) {
+    pAEl.textContent = (perfA >= 0 ? '+' : '') + perfA.toFixed(1) + '%';
+    pAEl.className = 'kpi-value ' + (perfA >= 0 ? 'pos' : 'neg');
+  }
+  if (pBEl) {
+    pBEl.textContent = (perfB >= 0 ? '+' : '') + perfB.toFixed(1) + '%';
+    pBEl.className = 'kpi-value ' + (perfB >= 0 ? 'pos' : 'neg');
+  }
+
+  document.getElementById('cmpHeadA').textContent = symA;
+  document.getElementById('cmpHeadB').textContent = symB;
+  document.getElementById('cmpTableBody').innerHTML = `
+    <tr><td>Kurs</td><td>${(rowsA.at(-1)?.close || 0).toFixed(2)}</td><td>${(rowsB.at(-1)?.close || 0).toFixed(2)}</td></tr>
+    <tr><td>P/E-tal</td><td>${fA.pe.toFixed(1)}x</td><td>${fB.pe.toFixed(1)}x</td></tr>
+    <tr><td>ROE</td><td>${fA.roe.toFixed(1)}%</td><td>${fB.roe.toFixed(1)}%</td></tr>
+    <tr><td>ROIC</td><td>${fA.roic.toFixed(1)}%</td><td>${fB.roic.toFixed(1)}%</td></tr>
+    <tr><td>Direktavkastning</td><td>${fA.divYield.toFixed(1)}%</td><td>${fB.divYield.toFixed(1)}%</td></tr>
+    <tr><td>Fundamentalpoäng</td><td>${Engine.calcFundamentalScore(fA)}/100</td><td>${Engine.calcFundamentalScore(fB)}/100</td></tr>
+  `;
+
+  Charts.drawLineSeries(document.getElementById('compareCanvas'), [
+    { label: `${symA} (Index 100)`, data: normA, color: '#00e5a0', width: 2.2 },
+    { label: `${symB} (Index 100)`, data: normB, color: '#38bdf8', width: 2 }
+  ]);
+
+  const cap = parseFloat(document.getElementById('divCapital')?.value) || 100000;
+  const yld = parseFloat(document.getElementById('divYieldIn')?.value) || fA.divYield || 4.0;
+  const grw = parseFloat(document.getElementById('divGrowthIn')?.value) || 6.0;
+  const drip = !!document.getElementById('divDrip')?.checked;
+
+  const proj = Engine.calcDividendProjection(cap, yld, grw, drip, 10);
+  if (proj.length) {
+    document.getElementById('divYear1').textContent = proj[0].value.toFixed(0) + ' kr';
+    document.getElementById('divYear10').textContent = proj.at(-1).value.toFixed(0) + ' kr';
+    Charts.drawLineSeries(document.getElementById('divCanvas'), [
+      { label: 'Årlig Utdelning (kr)', data: proj, color: '#00e5a0', width: 2.2 }
+    ]);
+  }
+}
+
 function renderAll() {
-  renderOverview();
-  renderWatchlist();
-  renderBacktest();
+  renderTechnical();
+  renderFundamental();
+  renderCompareAndDividend();
   renderJournal();
   calcPositionSize();
 }
 
 function init() {
-  applyLang();
   refreshSymbolSelect();
+  updateDataBadge();
   renderAll();
 
+  // Main tabs (Teknisk Analys / Fundamental Analys / Verktyg)
   document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => switchMainTab(btn.dataset.tab));
+  });
+
+  // Sub-tabs
+  document.querySelectorAll('.subtab-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      const group = btn.dataset.group;
+      const target = btn.dataset.sub;
+      document.querySelectorAll(`.subtab-btn[data-group="${group}"]`).forEach(b => b.classList.remove('active'));
+      document.querySelectorAll(`.subpanel[data-group="${group}"]`).forEach(p => p.classList.remove('active'));
       btn.classList.add('active');
-      document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      document.getElementById(target).classList.add('active');
       renderAll();
     });
   });
 
-  document.getElementById('langBtn').addEventListener('click', () => {
-    state.lang = state.lang === 'sv' ? 'en' : 'sv';
-    saveStorage();
-    applyLang();
+  // One-click Auto Fetch button + Enter key in ticker box
+  document.getElementById('autoFetchBtn').addEventListener('click', () => {
+    runAutoFetch(document.getElementById('tickerInput').value || state.activeSymbol);
   });
 
-  document.getElementById('btnLine').addEventListener('click', () => { state.chartMode = 'line'; renderOverview(); });
-  document.getElementById('btnCandles').addEventListener('click', () => { state.chartMode = 'candles'; renderOverview(); });
-  document.getElementById('btnBB').addEventListener('click', () => { state.showBB = !state.showBB; renderOverview(); });
-
-  document.getElementById('symbolSelect').addEventListener('change', (e) => {
-    state.activeSymbol = e.target.value;
-    renderAll();
-  });
-
-  document.getElementById('fetchBtn').addEventListener('click', async () => {
-    const sym = document.getElementById('tickerInput').value.trim().toUpperCase();
-    const avKey = document.getElementById('avKeyInput').value.trim();
-    if (!sym) return;
-    setStatus(`Hämtar data för ${sym}...`);
-    try {
-      const rows = avKey
-        ? await Engine.fetchLiveAlphaVantage(sym, avKey)
-        : await Engine.fetchLiveYahoo(sym);
-      state.watchlist[sym] = rows;
-      state.activeSymbol = sym;
-      saveStorage();
-      refreshSymbolSelect();
-      renderAll();
-      setStatus(`Live-data laddad för ${sym} (${rows.length} dagar).`);
-    } catch (err) {
-      state.watchlist[sym] = Engine.generateDemoData(sym);
-      state.activeSymbol = sym;
-      saveStorage();
-      refreshSymbolSelect();
-      renderAll();
-      setStatus(`Live-API ej nåbart (${err.message}). Laddade simulerad data för ${sym}.`);
+  document.getElementById('tickerInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      runAutoFetch(e.target.value);
     }
   });
 
+  document.getElementById('symbolSelect').addEventListener('change', (e) => {
+    state.activeSymbol = e.target.value;
+    state.dataBadge = { sym: state.activeSymbol, label: 'Aktiv', isLive: false };
+    updateDataBadge();
+    renderAll();
+  });
+
+  // CSV Import/Export
   document.getElementById('csvInput').addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -389,6 +562,7 @@ function init() {
       if (rows.length) {
         const sym = file.name.replace(/\.csv$/i, '').toUpperCase();
         state.watchlist[sym] = rows;
+        state.fundamentals[sym] = Engine.generateDefaultFundamentals(sym, rows[rows.length - 1].close);
         state.activeSymbol = sym;
         saveStorage();
         refreshSymbolSelect();
@@ -406,10 +580,15 @@ function init() {
     downloadFile(`${state.activeSymbol}.csv`, csv, 'text/csv');
   });
 
-  // Watchlist search & alert config
+  // Chart toggles
+  document.getElementById('btnLine').addEventListener('click', () => { state.chartMode = 'line'; renderTechnical(); });
+  document.getElementById('btnCandles').addEventListener('click', () => { state.chartMode = 'candles'; renderTechnical(); });
+  document.getElementById('btnBB').addEventListener('click', () => { state.showBB = !state.showBB; renderTechnical(); });
+
+  // Watchlist & alerts
   ['wlSearch', 'wlSigFilter'].forEach(id => {
-    document.getElementById(id).addEventListener('input', renderWatchlist);
-    document.getElementById(id).addEventListener('change', renderWatchlist);
+    document.getElementById(id).addEventListener('input', renderWatchlistSub);
+    document.getElementById(id).addEventListener('change', renderWatchlistSub);
   });
 
   ['alertEnabled', 'alertType', 'alertVal'].forEach(id => {
@@ -420,19 +599,41 @@ function init() {
         val: parseFloat(document.getElementById('alertVal').value) || 35
       };
       saveStorage();
-      renderWatchlist();
+      renderWatchlistSub();
     });
   });
 
   // Backtest triggers
   ['stratA', 'stratB', 'btCapital', 'btSplit', 'cEntryMode', 'cRsiBuy', 'cRsiSell', 'cSma', 'cUseSma'].forEach(id => {
     document.getElementById(id).addEventListener('change', () => {
-      renderBacktest();
-      renderOverview();
+      renderBacktestSub();
+      renderTechnical();
     });
   });
 
-  // Journal add & exports
+  // Save fundamental edits + DCF recalc
+  document.getElementById('saveFundBtn').addEventListener('click', () => {
+    const cur = state.fundamentals[state.activeSymbol] || Engine.generateDefaultFundamentals(state.activeSymbol);
+    state.fundamentals[state.activeSymbol] = {
+      ...cur,
+      pe: parseFloat(document.getElementById('inPe').value) || cur.pe,
+      pb: parseFloat(document.getElementById('inPb').value) || cur.pb,
+      roe: parseFloat(document.getElementById('inRoe').value) || cur.roe,
+      roic: parseFloat(document.getElementById('inRoic').value) || cur.roic,
+      debtEquity: parseFloat(document.getElementById('inDe').value) ?? cur.debtEquity,
+      divYield: parseFloat(document.getElementById('inDiv').value) ?? cur.divYield,
+      epsGrowth: parseFloat(document.getElementById('inEpsGrowth').value) ?? cur.epsGrowth
+    };
+    saveStorage();
+    renderFundamental();
+    setStatus(`Fundamentaldata uppdaterad för ${state.activeSymbol}.`);
+  });
+
+  ['dcfGrowth', 'dcfDisc', 'dcfTerm'].forEach(id => {
+    document.getElementById(id).addEventListener('input', renderFundamental);
+  });
+
+  // Journal & backup
   document.getElementById('addTradeBtn').addEventListener('click', () => {
     const entry = parseFloat(document.getElementById('jEntry').value);
     const exit = parseFloat(document.getElementById('jExit').value);
@@ -460,6 +661,7 @@ function init() {
   document.getElementById('exportJsonBtn').addEventListener('click', () => {
     const payload = JSON.stringify({
       watchlist: state.watchlist,
+      fundamentals: state.fundamentals,
       journal: state.journal,
       alertCfg: state.alertCfg
     }, null, 2);
@@ -474,6 +676,7 @@ function init() {
       try {
         const data = JSON.parse(reader.result);
         if (data.watchlist) state.watchlist = data.watchlist;
+        if (data.fundamentals) state.fundamentals = data.fundamentals;
         if (Array.isArray(data.journal)) state.journal = data.journal;
         if (data.alertCfg) state.alertCfg = data.alertCfg;
         saveStorage();
@@ -489,6 +692,15 @@ function init() {
 
   ['rsCap', 'rsRisk', 'rsEntry', 'rsStop'].forEach(id => {
     document.getElementById(id).addEventListener('input', calcPositionSize);
+  });
+
+  document.getElementById('runCompareBtn')?.addEventListener('click', triggerCompareFetch);
+  document.getElementById('cmpSymbolInput')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') triggerCompareFetch();
+  });
+  ['divCapital', 'divYieldIn', 'divGrowthIn', 'divDrip'].forEach(id => {
+    document.getElementById(id)?.addEventListener('input', renderCompareAndDividend);
+    document.getElementById(id)?.addEventListener('change', renderCompareAndDividend);
   });
 
   window.addEventListener('resize', renderAll);

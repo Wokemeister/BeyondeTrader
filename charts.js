@@ -1,11 +1,11 @@
-// Beyonde Trader Pro - Canvas Charts (Line, Candles+Volume, Bollinger, Buy/Sell Markers, Equity A/B, Drawdown)
+// Beyonde Trader Pro - Canvas Charts (Price/Candles/BB/Markers, Equity A/B, Drawdown, DCF Comparison)
 
 const Charts = (() => {
   function prepCanvas(canvas) {
     const rect = canvas.parentElement.getBoundingClientRect();
     const dpr = window.devicePixelRatio || 1;
     canvas.width = Math.max(300, Math.floor(rect.width * dpr));
-    canvas.height = Math.max(160, Math.floor(rect.height * dpr));
+    canvas.height = Math.max(150, Math.floor(rect.height * dpr));
     const ctx = canvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     return { ctx, w: rect.width, h: rect.height };
@@ -33,8 +33,7 @@ const Charts = (() => {
     const { ctx, w, h } = prepCanvas(canvas);
     ctx.clearRect(0, 0, w, h);
 
-    const offset = Math.max(0, rows.length - 120);
-    const view = rows.slice(offset);
+    const view = rows.slice(-120);
     const pad = { top: 20, right: 16, bottom: 26, left: 58 };
     const volH = mode === 'candles' ? 52 : 0;
     const plotW = w - pad.left - pad.right;
@@ -59,7 +58,6 @@ const Charts = (() => {
 
     drawGrid(ctx, { ...pad, bottom: pad.bottom + volH }, w, h, minV, maxV, 5);
 
-    // Bollinger Bands
     if (showBB) {
       ctx.save();
       ctx.strokeStyle = 'rgba(168, 85, 247, 0.55)';
@@ -122,7 +120,6 @@ const Charts = (() => {
       });
     }
 
-    // SMA20 overlay
     const sma20 = Engine.sma(closes, 20);
     ctx.beginPath();
     let started = false;
@@ -137,7 +134,6 @@ const Charts = (() => {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Buy / Sell markers inside visible window
     if (Array.isArray(markers)) {
       markers.forEach(m => {
         const localIdx = view.findIndex(r => r.date === m.date);
@@ -147,21 +143,16 @@ const Charts = (() => {
         ctx.beginPath();
         if (m.side === 'BUY') {
           ctx.fillStyle = '#00e5a0';
-          ctx.moveTo(mx, my + 4);
-          ctx.lineTo(mx - 5, my + 13);
-          ctx.lineTo(mx + 5, my + 13);
+          ctx.moveTo(mx, my + 4); ctx.lineTo(mx - 5, my + 13); ctx.lineTo(mx + 5, my + 13);
         } else {
           ctx.fillStyle = '#ff4d6d';
-          ctx.moveTo(mx, my - 4);
-          ctx.lineTo(mx - 5, my - 13);
-          ctx.lineTo(mx + 5, my - 13);
+          ctx.moveTo(mx, my - 4); ctx.lineTo(mx - 5, my - 13); ctx.lineTo(mx + 5, my - 13);
         }
         ctx.closePath();
         ctx.fill();
       });
     }
 
-    // X labels
     ctx.fillStyle = '#9cb0d4';
     ctx.font = '10px Inter, sans-serif';
     [0, Math.floor(view.length / 2), view.length - 1].forEach(idx => {
@@ -179,8 +170,7 @@ const Charts = (() => {
     const plotW = w - pad.left - pad.right;
     const plotH = h - pad.top - pad.bottom;
 
-    let minV = Infinity, maxV = -Infinity;
-    let maxLen = 0;
+    let minV = Infinity, maxV = -Infinity, maxLen = 0;
     seriesList.forEach(s => {
       maxLen = Math.max(maxLen, s.data.length);
       s.data.forEach(pt => {
@@ -218,5 +208,37 @@ const Charts = (() => {
     });
   }
 
-  return { drawPriceChart, drawLineSeries };
+  function drawBarCompare(canvas, items) {
+    if (!canvas || !items.length) return;
+    const { ctx, w, h } = prepCanvas(canvas);
+    ctx.clearRect(0, 0, w, h);
+
+    const pad = { top: 24, right: 20, bottom: 32, left: 56 };
+    const plotW = w - pad.left - pad.right;
+    const plotH = h - pad.top - pad.bottom;
+    const maxVal = Math.max(10, ...items.map(x => x.value)) * 1.15;
+
+    drawGrid(ctx, pad, w, h, 0, maxVal, 4);
+
+    const slotW = plotW / items.length;
+    const barW = Math.min(72, slotW * 0.48);
+
+    items.forEach((item, idx) => {
+      const cx = pad.left + idx * slotW + slotW / 2;
+      const bh = Math.max(2, (item.value / maxVal) * plotH);
+      const y = pad.top + plotH - bh;
+      ctx.fillStyle = item.color || '#00e5a0';
+      ctx.fillRect(cx - barW / 2, y, barW, bh);
+
+      ctx.fillStyle = '#f1f6ff';
+      ctx.font = 'bold 11px Inter, sans-serif';
+      ctx.fillText(item.value.toFixed(1), cx - 16, y - 6);
+
+      ctx.fillStyle = '#9cb0d4';
+      ctx.font = '11px Inter, sans-serif';
+      ctx.fillText(item.label, cx - 26, h - 10);
+    });
+  }
+
+  return { drawPriceChart, drawLineSeries, drawBarCompare };
 })();
