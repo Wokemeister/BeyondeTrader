@@ -27,12 +27,18 @@ html, body {
 
 .bg-layer {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  min-width: 100%;
+  min-height: 100%;
   z-index: -2;
   background-image: url('./Beyondetrader_2.jpg');
   background-position: center center;
-  background-size: cover;
+  background-size: 100% 100%;
   background-repeat: no-repeat;
+  pointer-events: none;
 }
 
 .bg-scrim {
