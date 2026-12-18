@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="sv">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -22,7 +22,7 @@
       </div>
       <div class="topbar-controls">
         <select id="symbolSelect" class="select"></select>
-        <input id="tickerInput" class="input" type="text" list="tickerSuggestions" placeholder="Sök aktie / ticker (t.ex. AAPL, VOLV-B.ST)" style="min-width:210px;" />
+        <input id="tickerInput" class="input" type="text" list="tickerSuggestions" placeholder="Search stock / ticker (e.g. AAPL, VOLV-B.ST)" style="min-width:210px;" />
         <datalist id="tickerSuggestions">
           <option value="AAPL">Apple Inc. (AAPL)</option>
           <option value="MSFT">Microsoft (MSFT)</option>
@@ -37,40 +37,41 @@
           <option value="INVE-B.ST">Investor B (INVE-B.ST)</option>
           <option value="SAAB-B.ST">Saab B (SAAB-B.ST)</option>
         </datalist>
-        <button id="autoFetchBtn" class="btn btn-auto">⚡ Sök &amp; Hämta All Data</button>
+        <button id="autoFetchBtn" class="btn btn-auto">⚡ Search &amp; Fetch All Data</button>
         <label class="btn file-label">
           <span>CSV In</span>
           <input id="csvInput" type="file" accept=".csv" />
         </label>
-        <button id="exportCsvBtn" class="btn">CSV Ut</button>
+        <button id="exportCsvBtn" class="btn">CSV Out</button>
+        <button id="langToggleBtn" class="btn">🌐 SV</button>
       </div>
     </header>
 
     <div class="status-bar">
-      <span id="statusText">Skriv en aktie eller ticker och klicka på "⚡ Sök &amp; Hämta All Data" – helt utan koder eller nycklar.</span>
-      <span id="dataSourceBadge" class="badge badge-sim">VOLV-B.ST • Startdata</span>
+      <span id="statusText">Enter a stock or ticker and click "⚡ Search &amp; Fetch All Data" – no codes or keys required.</span>
+      <span id="dataSourceBadge" class="badge badge-sim">VOLV-B.ST • Starter Data</span>
     </div>
 
     <!-- HUVUDUPPDELNING: TEKNISK ANALYS vs FUNDAMENTAL ANALYS vs VERKTYG -->
     <nav class="tabs">
-      <button class="tab-btn active" data-tab="technical">📈 Teknisk Analys</button>
-      <button class="tab-btn tab-fund" data-tab="fundamental">📊 Fundamental Analys</button>
+      <button class="tab-btn active" data-tab="technical">📈 Technical Analysis</button>
+      <button class="tab-btn tab-fund" data-tab="fundamental">📊 Fundamental Analysis</button>
       <button class="tab-btn" data-tab="tools">🧰 Journal, Risk &amp; Backup</button>
     </nav>
 
     <!-- 1. TEKNISK ANALYS -->
     <section id="tab-technical" class="tab-panel active">
       <div class="subtabs">
-        <button class="subtab-btn active" data-group="tech" data-sub="tech-chart">Graf &amp; Indikatorer</button>
-        <button class="subtab-btn" data-group="tech" data-sub="tech-watchlist">Watchlist, Larm &amp; Korrelation</button>
+        <button class="subtab-btn active" data-group="tech" data-sub="tech-chart">Chart &amp; Indicators</button>
+        <button class="subtab-btn" data-group="tech" data-sub="tech-watchlist">Watchlist, Alerts &amp; Correlation</button>
         <button class="subtab-btn" data-group="tech" data-sub="tech-backtest">Backtest A/B, OOS &amp; Heatmap</button>
-        <button class="subtab-btn" data-group="tech" data-sub="tech-compare">1-mot-1 &amp; Utdelning</button>
+        <button class="subtab-btn" data-group="tech" data-sub="tech-compare">1-on-1 &amp; Dividends</button>
       </div>
 
       <div id="tech-chart" class="subpanel active" data-group="tech">
         <div class="grid-6">
-          <div class="kpi"><div class="kpi-label">Senaste Pris</div><div id="kpiPrice" class="kpi-value">–</div></div>
-          <div class="kpi"><div class="kpi-label">Daglig Förändring</div><div id="kpiChange" class="kpi-value">–</div></div>
+          <div class="kpi"><div class="kpi-label">Last Price</div><div id="kpiPrice" class="kpi-value">–</div></div>
+          <div class="kpi"><div class="kpi-label">Daily Change</div><div id="kpiChange" class="kpi-value">–</div></div>
           <div class="kpi"><div class="kpi-label">RSI (14)</div><div id="kpiRsi" class="kpi-value">–</div></div>
           <div class="kpi"><div class="kpi-label">Trend vs SMA200</div><div id="kpiTrend" class="kpi-value">–</div></div>
           <div class="kpi"><div class="kpi-label">ATR (14)</div><div id="kpiAtr" class="kpi-value warn">–</div></div>
@@ -79,10 +80,10 @@
 
         <div class="card">
           <div class="card-header">
-            <div class="card-title">Teknisk Prisgraf (SMA20, Bollinger Bands &amp; Köp/Sälj-markörer)</div>
+            <div class="card-title">Technical Price Chart (SMA20, Bollinger Bands &amp; Buy/Sell Markers)</div>
             <div style="display:flex; flex-wrap:wrap; gap:8px;">
-              <button id="btnLine" class="btn btn-sm">Linje</button>
-              <button id="btnCandles" class="btn btn-sm btn-primary">Candlesticks + Volym</button>
+              <button id="btnLine" class="btn btn-sm">Line</button>
+              <button id="btnCandles" class="btn btn-sm btn-primary">Candlesticks + Volume</button>
               <button id="btnBB" class="btn btn-sm">Bollinger Bands</button>
             </div>
           </div>
@@ -394,7 +395,7 @@
       </div>
     </section>
 
-    <div class="footer-note">Beyonde Trader Pro • Teknisk &amp; Fundamental Analys • Utan koder eller nycklar</div>
+    <div class="footer-note">Beyonde Trader Pro • Technical &amp; Fundamental Analysis • Zero Codes or Keys</div>
   </div>
 
   <script src="./engine.js"></script>

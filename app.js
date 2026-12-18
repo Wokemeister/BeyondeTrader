@@ -22,7 +22,7 @@ const I18N = {
 const DEFAULT_SYMS = ['VOLV-B.ST', 'AAPL', 'NVDA', 'ERIC-B.ST'];
 
 const state = {
-  lang: localStorage.getItem('bt_lang') || 'sv',
+  lang: localStorage.getItem('bt_lang') || 'en',
   chartMode: 'candles',
   showBB: true,
   activeSymbol: 'VOLV-B.ST',
@@ -503,7 +503,87 @@ function renderCompareAndDividend() {
   }
 }
 
+
+const UI_STRINGS = {
+  en: {
+    autoFetchBtn: '⚡ Search & Fetch All Data',
+    csvIn: 'CSV In',
+    csvOut: 'CSV Out',
+    langToggle: '🌐 SV',
+    tabTech: '📈 Technical Analysis',
+    tabFund: '📊 Fundamental Analysis',
+    tabTools: '🧰 Journal, Risk & Backup',
+    subChart: 'Chart & Indicators',
+    subWatch: 'Watchlist, Alerts & Correlation',
+    subBt: 'Backtest A/B, OOS & Heatmap',
+    subCmp: '1-on-1 & Dividends',
+    kpiPrice: 'Last Price',
+    kpiChange: 'Daily Change',
+    kpiTrend: 'Trend vs SMA200',
+    chartTitle: 'Technical Price Chart (SMA20, Bollinger Bands & Buy/Sell Markers)',
+    btnLine: 'Line',
+    btnCandles: 'Candlesticks + Volume',
+    tickerPh: 'Search stock / ticker (e.g. AAPL, VOLV-B.ST)',
+    statusReady: 'Enter a stock or ticker and click "⚡ Search & Fetch All Data" – no codes or keys required.',
+    footer: 'Beyonde Trader Pro • Technical & Fundamental Analysis • Zero Codes or Keys'
+  },
+  sv: {
+    autoFetchBtn: '⚡ Sök & Hämta All Data',
+    csvIn: 'CSV In',
+    csvOut: 'CSV Ut',
+    langToggle: '🌐 EN',
+    tabTech: '📈 Teknisk Analys',
+    tabFund: '📊 Fundamental Analys',
+    tabTools: '🧰 Journal, Risk & Backup',
+    subChart: 'Graf & Indikatorer',
+    subWatch: 'Watchlist, Larm & Korrelation',
+    subBt: 'Backtest A/B, OOS & Heatmap',
+    subCmp: '1-mot-1 & Utdelning',
+    kpiPrice: 'Senaste Pris',
+    kpiChange: 'Daglig Förändring',
+    kpiTrend: 'Trend vs SMA200',
+    chartTitle: 'Teknisk Prisgraf (SMA20, Bollinger Bands & Köp/Sälj-markörer)',
+    btnLine: 'Linje',
+    btnCandles: 'Candlesticks + Volym',
+    tickerPh: 'Sök aktie / ticker (t.ex. AAPL, VOLV-B.ST)',
+    statusReady: 'Skriv en aktie eller ticker och klicka på "⚡ Sök & Hämta All Data" – helt utan koder eller nycklar.',
+    footer: 'Beyonde Trader Pro • Teknisk & Fundamental Analys • Utan koder eller nycklar'
+  }
+};
+
+function applyLanguageUI() {
+  const t = UI_STRINGS[state.lang] || UI_STRINGS.en;
+  document.documentElement.lang = state.lang;
+  const setText = (sel, val) => {
+    const el = document.querySelector(sel);
+    if (el) el.textContent = val;
+  };
+  setText('#autoFetchBtn', t.autoFetchBtn);
+  setText('.file-label span', t.csvIn);
+  setText('#exportCsvBtn', t.csvOut);
+  setText('#langToggleBtn', t.langToggle);
+  setText('.tab-btn[data-tab="technical"]', t.tabTech);
+  setText('.tab-btn[data-tab="fundamental"]', t.tabFund);
+  setText('.tab-btn[data-tab="tools"]', t.tabTools);
+  setText('.subtab-btn[data-sub="tech-chart"]', t.subChart);
+  setText('.subtab-btn[data-sub="tech-watchlist"]', t.subWatch);
+  setText('.subtab-btn[data-sub="tech-backtest"]', t.subBt);
+  setText('.subtab-btn[data-sub="tech-compare"]', t.subCmp);
+  const kpiLabels = document.querySelectorAll('#tech-chart .grid-6 .kpi-label');
+  if (kpiLabels[0]) kpiLabels[0].textContent = t.kpiPrice;
+  if (kpiLabels[1]) kpiLabels[1].textContent = t.kpiChange;
+  if (kpiLabels[3]) kpiLabels[3].textContent = t.kpiTrend;
+  setText('#tech-chart .card-title', t.chartTitle);
+  setText('#btnLine', t.btnLine);
+  setText('#btnCandles', t.btnCandles);
+  setText('.footer-note', t.footer);
+  const inp = document.getElementById('tickerInput');
+  if (inp) inp.placeholder = t.tickerPh;
+  setStatus(t.statusReady);
+}
+
 function renderAll() {
+  applyLanguageUI();
   renderTechnical();
   renderFundamental();
   renderCompareAndDividend();
@@ -701,6 +781,12 @@ function init() {
   ['divCapital', 'divYieldIn', 'divGrowthIn', 'divDrip'].forEach(id => {
     document.getElementById(id)?.addEventListener('input', renderCompareAndDividend);
     document.getElementById(id)?.addEventListener('change', renderCompareAndDividend);
+  });
+
+  document.getElementById('langToggleBtn')?.addEventListener('click', () => {
+    state.lang = state.lang === 'en' ? 'sv' : 'en';
+    saveStorage();
+    renderAll();
   });
 
   window.addEventListener('resize', renderAll);
