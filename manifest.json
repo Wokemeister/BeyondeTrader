@@ -1,0 +1,17 @@
+{
+  "name": "Beyonde Trader Pro",
+  "short_name": "BeyondeTrader",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#060a14",
+  "theme_color": "#00e5a0",
+  "description": "Komplett analys- och backtestingplattform för aktier med watchlist, A/B-backtest, heatmap, larm och handelsjournal.",
+  "icons": [
+    {
+      "src": "./Beyondetrader_2.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}
