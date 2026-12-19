@@ -598,8 +598,55 @@ const Engine = (() => {
     return out;
   }
 
+  
+
+  // --- GRAHAM NUMBER & PIOTROSKI F-SCORE (v5) ---
+  function calcGrahamNumber(eps, bvps) {
+    const e = Number(eps);
+    const b = Number(bvps);
+    if (!isFinite(e) || !isFinite(b) || e <= 0 || b <= 0) {
+      return { graham: 0, valid: false };
+    }
+    const graham = Math.sqrt(22.5 * e * b);
+    return { graham: +graham.toFixed(2), valid: isFinite(graham) };
+  }
+
+  function buildDefaultFScoreCriteria(f) {
+    const roe = Number(f.roe ?? 12);
+    const roic = Number(f.roic ?? 10);
+    const de = Number(f.debtEquity ?? 0.8);
+    const growth = Number(f.epsGrowth ?? 5);
+    const netM = Number(f.netMargin ?? 8);
+    return {
+      roaPos: roe > 0,
+      ocfPos: netM > 0 || roe > 5,
+      roaImprove: roic >= 10,
+      accrual: netM >= 6,
+      ltDebtDec: de <= 1.2,
+      currRatioInc: de <= 1.5,
+      noNewShares: true,
+      gmImprove: (f.grossMargin ?? 25) >= 25,
+      atImprove: growth >= 3
+    };
+  }
+
+  function calcPiotroskiFScore(criteria) {
+    const keys = [
+      'roaPos', 'ocfPos', 'roaImprove', 'accrual',
+      'ltDebtDec', 'currRatioInc', 'noNewShares', 'gmImprove', 'atImprove'
+    ];
+    let score = 0;
+    const details = {};
+    for (const k of keys) {
+      const ok = Boolean(criteria && criteria[k]);
+      details[k] = ok;
+      if (ok) score += 1;
+    }
+    return { score, max: 9, details };
+  }
+
   return {
-    sma, ema, rsi, macd, bollinger, atr,
+    sma, ema, rsi, macd, bollinger, atr, calcGrahamNumber, buildDefaultFScoreCriteria, calcPiotroskiFScore,
     generateDemoData, generateDefaultFundamentals, resolveTickerQuery, autoFetchStock, parseCSV,
     calcIntrinsicDCF, calcFundamentalScore, calcDividendProjection,
     backtest, monthlyHeatmap, scanWatchlist, correlationMatrix

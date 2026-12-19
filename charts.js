@@ -1,11 +1,11 @@
-// Beyonde Trader Pro - Canvas Charts (Price/Candles/BB/Markers, Equity A/B, Drawdown, DCF Comparison)
+// Beyonde Trader Pro - Canvas Charts (Price/Candles/BB/EMA/Markers, MACD, Equity A/B, Drawdown, DCF Comparison)
 
 const Charts = (() => {
   function prepCanvas(canvas) {
     const rect = canvas.parentElement.getBoundingClientRect();
     const dpr = window.devicePixelRatio || 1;
     canvas.width = Math.max(300, Math.floor(rect.width * dpr));
-    canvas.height = Math.max(150, Math.floor(rect.height * dpr));
+    canvas.height = Math.max(120, Math.floor(rect.height * dpr));
     const ctx = canvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     return { ctx, w: rect.width, h: rect.height };
@@ -28,7 +28,7 @@ const Charts = (() => {
     }
   }
 
-  function drawPriceChart(canvas, rows, mode = 'line', showBB = true, markers = []) {
+  function drawPriceChart(canvas, rows, mode = 'line', showBB = true, markers = [], showEMA = false) {
     if (!canvas || !rows.length) return;
     const { ctx, w, h } = prepCanvas(canvas);
     ctx.clearRect(0, 0, w, h);
@@ -134,6 +134,23 @@ const Charts = (() => {
     ctx.stroke();
     ctx.setLineDash([]);
 
+    if (showEMA) {
+      const ema20 = Engine.ema(closes, 20);
+      const ema50 = Engine.ema(closes, 50);
+      [[ema20, '#f59e0b'], [ema50, '#a855f7']].forEach(([arr, color]) => {
+        ctx.beginPath();
+        let st = false;
+        arr.forEach((v, i) => {
+          if (v === null) return;
+          const x = xOf(i), y = yOf(v);
+          if (!st) { ctx.moveTo(x, y); st = true; } else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      });
+    }
+
     if (Array.isArray(markers)) {
       markers.forEach(m => {
         const localIdx = view.findIndex(r => r.date === m.date);
@@ -159,6 +176,65 @@ const Charts = (() => {
       if (!view[idx]) return;
       ctx.fillText(view[idx].date, Math.min(w - 72, Math.max(pad.left, xOf(idx) - 24)), h - 8);
     });
+  }
+
+  function drawMacdChart(canvas, rows) {
+    if (!canvas || !rows.length) return;
+    const { ctx, w, h } = prepCanvas(canvas);
+    ctx.clearRect(0, 0, w, h);
+
+    const view = rows.slice(-120);
+    const closes = view.map(r => r.close);
+    const m = Engine.macd(closes, 12, 26, 9);
+    const pad = { top: 20, right: 16, bottom: 20, left: 58 };
+    const plotW = w - pad.left - pad.right;
+    const plotH = h - pad.top - pad.bottom;
+
+    let minV = 0, maxV = 0;
+    for (let i = 0; i < view.length; i++) {
+      [m.line[i], m.signal[i], m.hist[i]].forEach(v => {
+        if (v !== null) {
+          minV = Math.min(minV, v);
+          maxV = Math.max(maxV, v);
+        }
+      });
+    }
+    const margin = (maxV - minV) * 0.12 || 1;
+    minV -= margin; maxV += margin;
+
+    drawGrid(ctx, pad, w, h, minV, maxV, 3);
+    const xOf = (i) => pad.left + (i / Math.max(1, view.length - 1)) * plotW;
+    const yOf = (v) => pad.top + (1 - (v - minV) / (maxV - minV)) * plotH;
+    const yZero = yOf(0);
+
+    const step = plotW / Math.max(1, view.length);
+    const bw = Math.max(1.5, step * 0.55);
+    m.hist.forEach((v, i) => {
+      if (v === null) return;
+      const x = xOf(i);
+      const y = yOf(v);
+      ctx.fillStyle = v >= 0 ? 'rgba(0, 229, 160, 0.45)' : 'rgba(255, 77, 109, 0.45)';
+      ctx.fillRect(x - bw / 2, Math.min(y, yZero), bw, Math.max(1, Math.abs(y - yZero)));
+    });
+
+    [[m.line, '#38bdf8', 'MACD'], [m.signal, '#f59e0b', 'Signal']].forEach(([arr, color]) => {
+      ctx.beginPath();
+      let started = false;
+      arr.forEach((v, i) => {
+        if (v === null) return;
+        const x = xOf(i), y = yOf(v);
+        if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+    });
+
+    ctx.font = '11px Inter, sans-serif';
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillText('MACD (12,26)', pad.left + 6, 13);
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillText('Signal (9)', pad.left + 96, 13);
   }
 
   function drawLineSeries(canvas, seriesList) {
@@ -240,5 +316,5 @@ const Charts = (() => {
     });
   }
 
-  return { drawPriceChart, drawLineSeries, drawBarCompare };
+  return { drawPriceChart, drawMacdChart, drawLineSeries, drawBarCompare };
 })();

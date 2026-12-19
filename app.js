@@ -252,6 +252,85 @@ function renderBacktestSub() {
 }
 
 // --- FUNDAMENTAL ANALYSIS RENDERERS ---
+
+const FSCORE_ITEMS = [
+  ['roaPos', '1. Positivt ROA (>0)'],
+  ['ocfPos', '2. Positivt kassaflöde'],
+  ['roaImprove', '3. Högre ROA/ROIC'],
+  ['accrual', '4. Kassaflöde > Vinst'],
+  ['ltDebtDec', '5. Lägre skuldsättning'],
+  ['currRatioInc', '6. Stark likviditet'],
+  ['noNewShares', '7. Ingen utspädning'],
+  ['gmImprove', '8. Högre bruttomarginal'],
+  ['atImprove', '9. Högre omsättning/tillväxt']
+];
+
+function renderGrahamAndFScore(f, lastPrice) {
+  const gEpsEl = document.getElementById('grahamEps');
+  const gBvpsEl = document.getElementById('grahamBvps');
+  const gValEl = document.getElementById('grahamValue');
+  const gStatEl = document.getElementById('grahamStatus');
+  if (!gEpsEl || !gBvpsEl || !gValEl) return;
+
+  if (document.activeElement !== gEpsEl && document.activeElement !== gBvpsEl) {
+    const derivedEps = f.eps ?? (f.pe > 0 ? +(lastPrice / f.pe).toFixed(2) : 10);
+    const derivedBvps = f.bvps ?? (f.pb > 0 ? +(lastPrice / f.pb).toFixed(2) : 50);
+    gEpsEl.value = derivedEps;
+    gBvpsEl.value = derivedBvps;
+  }
+
+  const epsVal = parseFloat(gEpsEl.value);
+  const bvpsVal = parseFloat(gBvpsEl.value);
+  const gRes = Engine.calcGrahamNumber(epsVal, bvpsVal);
+
+  if (gRes.valid) {
+    gValEl.textContent = gRes.graham.toFixed(2);
+    const diff = lastPrice > 0 ? ((gRes.graham - lastPrice) / lastPrice) * 100 : 0;
+    gValEl.className = 'kpi-value ' + (diff >= 0 ? 'pos' : 'warn');
+    if (gStatEl) {
+      gStatEl.textContent = `Kurs: ${lastPrice.toFixed(2)} • Graham Number: ${gRes.graham.toFixed(2)} (${diff >= 0 ? '+' : ''}${diff.toFixed(1)}% mot kurs)`;
+    }
+  } else {
+    gValEl.textContent = '–';
+    gValEl.className = 'kpi-value';
+    if (gStatEl) gStatEl.textContent = 'Ange positiva värden för EPS och BVPS för att beräkna Graham Number.';
+  }
+
+  const crit = f.fscoreCriteria || Engine.buildDefaultFScoreCriteria(f);
+  f.fscoreCriteria = crit;
+  const fsRes = Engine.calcPiotroskiFScore(crit);
+  const badgeEl = document.getElementById('fscoreBadge');
+  if (badgeEl) {
+    badgeEl.textContent = `${fsRes.score} / ${fsRes.max}`;
+    badgeEl.className = 'kpi-value ' + (fsRes.score >= 7 ? 'pos' : fsRes.score >= 4 ? 'warn' : 'neg');
+  }
+
+  const box = document.getElementById('fscoreChecks');
+  if (box) {
+    box.innerHTML = FSCORE_ITEMS.map(([key, label]) => {
+      const checked = fsRes.details[key] ? 'checked' : '';
+      return `<label class="checklist-item" style="margin-bottom:0;cursor:pointer;gap:6px;justify-content:flex-start;">
+        <input type="checkbox" class="fscore-cb" data-fkey="${key}" ${checked} />
+        <span style="font-size:0.78rem;">${label}</span>
+      </label>`;
+    }).join('');
+
+    box.querySelectorAll('.fscore-cb').forEach(cb => {
+      cb.addEventListener('change', () => {
+        const k = cb.dataset.fkey;
+        const curF = state.fundamentals[state.activeSymbol];
+        if (!curF) return;
+        curF.fscoreCriteria = {
+          ...(curF.fscoreCriteria || Engine.buildDefaultFScoreCriteria(curF)),
+          [k]: cb.checked
+        };
+        saveStorage();
+        renderGrahamAndFScore(curF, lastPrice);
+      });
+    });
+  }
+}
+
 function renderFundamental() {
   const rows = state.watchlist[state.activeSymbol] || [];
   const lastPrice = rows.length ? rows[rows.length - 1].close : 150;
@@ -707,6 +786,69 @@ function init() {
     saveStorage();
     renderFundamental();
     setStatus(`Fundamentaldata uppdaterad för ${state.activeSymbol}.`);
+  });
+
+  ['grahamEps', 'grahamBvps'].forEach(id => {
+    document.getElementById(id)?.addEventListener('input', () => {
+      const curF = state.fundamentals[state.activeSymbol];
+      if (!curF) return;
+      curF.eps = parseFloat(document.getElementById('grahamEps').value);
+      curF.bvps = parseFloat(document.getElementById('grahamBvps').value);
+      saveStorage();
+      const rows = state.watchlist[state.activeSymbol] || [];
+      const lp = rows.length ? rows[rows.length - 1].close : 100;
+      renderGrahamAndFScore(curF, lp);
+    });
+  });
+
+  document.getElementById('qaAddAnalyzeBtn')?.addEventListener('click', () => {
+    const rawSym = (document.getElementById('qaTicker')?.value || '').trim().toUpperCase();
+    if (!rawSym) return;
+    const sym = Engine.resolveTickerQuery(rawSym);
+    const customPrice = parseFloat(document.getElementById('qaPrice')?.value);
+    const customEps = parseFloat(document.getElementById('qaEps')?.value);
+    const customBvps = parseFloat(document.getElementById('qaBvps')?.value);
+    const customName = (document.getElementById('qaName')?.value || '').trim();
+    const customSector = (document.getElementById('qaSector')?.value || '').trim();
+
+    let rows = state.watchlist[sym] || Engine.generateDemoData(sym);
+    if (isFinite(customPrice) && customPrice > 0) {
+      const cloned = rows.map(r => ({ ...r }));
+      const prevLast = cloned[cloned.length - 1].close || customPrice;
+      const ratio = customPrice / prevLast;
+      cloned[cloned.length - 1] = {
+        ...cloned[cloned.length - 1],
+        close: +customPrice.toFixed(2),
+        high: +Math.max(cloned[cloned.length - 1].high * ratio, customPrice).toFixed(2),
+        low: +Math.min(cloned[cloned.length - 1].low * ratio, customPrice).toFixed(2)
+      };
+      rows = cloned;
+    }
+
+    const lp = rows[rows.length - 1].close;
+    const baseFund = state.fundamentals[sym] || Engine.generateDefaultFundamentals(sym, lp);
+    const peVal = (isFinite(customEps) && customEps > 0) ? +(lp / customEps).toFixed(1) : baseFund.pe;
+    const pbVal = (isFinite(customBvps) && customBvps > 0) ? +(lp / customBvps).toFixed(1) : baseFund.pb;
+
+    state.watchlist[sym] = rows;
+    state.fundamentals[sym] = {
+      ...baseFund,
+      name: customName || baseFund.name || sym,
+      sector: customSector || baseFund.sector || 'Bolagsanalys',
+      price: lp,
+      pe: peVal,
+      pb: pbVal,
+      eps: isFinite(customEps) && customEps > 0 ? customEps : undefined,
+      bvps: isFinite(customBvps) && customBvps > 0 ? customBvps : undefined,
+      source: 'Egen inmatning'
+    };
+    state.activeSymbol = sym;
+    state.dataBadge = { sym, label: 'Egen analys', isLive: false };
+    saveStorage();
+    refreshSymbolSelect();
+    updateDataBadge();
+    renderAll();
+    setStatus(`Lade in och analyserade ${sym} (Graham Number & Piotroski F-Score uppdaterade).`);
   });
 
   ['dcfGrowth', 'dcfDisc', 'dcfTerm'].forEach(id => {
