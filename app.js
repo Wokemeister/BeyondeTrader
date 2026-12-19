@@ -368,6 +368,16 @@ function renderFundamental() {
   const rawF = state.fundamentals[state.activeSymbol] || Engine.generateDefaultFundamentals(state.activeSymbol, lastPrice);
   const f = Engine.enrichFundamentalsWithModels(state.activeSymbol, rawF, lastPrice, rows);
   state.fundamentals[state.activeSymbol] = f;
+  const glennRes = Engine.calcGlennSandstromScore(f);
+  if (document.getElementById('glennScoreBadge')) {
+    const gEl = document.getElementById('glennScoreBadge');
+    gEl.textContent = `${glennRes.score} / 100`;
+    gEl.className = 'kpi-value ' + (glennRes.score >= 70 ? 'pos' : glennRes.score >= 45 ? 'warn' : 'neg');
+  }
+  if (document.getElementById('glennScoreMeta')) {
+    document.getElementById('glennScoreMeta').textContent =
+      `Medelvärde över ${glennRes.count} delanalyser (alla filosofier, F-Score & fundamentalpoäng) för ${state.activeSymbol}.`;
+  }
   renderPhilosophies(f);
 
   document.getElementById('fundCompanyHeader').textContent =

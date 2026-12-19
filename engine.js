@@ -805,8 +805,35 @@ const Engine = (() => {
     return { vwap, obvLast: Math.round(obv), rvol, support, resistance, high52w, low52w };
   }
 
+
+  function calcGlennSandstromScore(enrichedFund) {
+    if (!enrichedFund) return { score: 50, count: 0, breakdown: [] };
+    const scores = [];
+    if (enrichedFund.philosophies && typeof enrichedFund.philosophies === 'object') {
+      for (const p of Object.values(enrichedFund.philosophies)) {
+        if (typeof p.score === 'number' && isFinite(p.score)) {
+          scores.push(p.score);
+        }
+      }
+    }
+    if (typeof enrichedFund.fscore === 'number' && isFinite(enrichedFund.fscore)) {
+      scores.push(Math.round((enrichedFund.fscore / 9) * 100));
+    }
+    const baseFundScore = calcFundamentalScore(enrichedFund);
+    if (typeof baseFundScore === 'number' && isFinite(baseFundScore)) {
+      scores.push(baseFundScore);
+    }
+    const avg = scores.length
+      ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length)
+      : 50;
+    return {
+      score: Math.max(0, Math.min(100, avg)),
+      count: scores.length
+    };
+  }
+
   return {
-    sma, ema, rsi, macd, bollinger, atr, calcTechnicalExtras,
+    sma, ema, rsi, macd, bollinger, atr, calcTechnicalExtras, calcGlennSandstromScore,
     calcGrahamNumber, buildDefaultFScoreCriteria, calcPiotroskiFScore, enrichFundamentalsWithModels,
     generateDemoData, generateDefaultFundamentals, resolveTickerQuery, autoFetchStock, parseCSV,
     calcIntrinsicDCF, calcFundamentalScore, calcDividendProjection,
