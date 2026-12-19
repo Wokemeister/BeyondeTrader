@@ -393,6 +393,7 @@ function renderFundamental() {
     document.getElementById('glennPhilAvgSub').textContent =
       `Medelvärde av ${glennRes.count} delanalyser (Graham, Piotroski, Buffett, Greenblatt, Lynch, Utdelning, FCF, Trend & Fundamentalpoäng) för ${state.activeSymbol}.`;
   }
+  renderGrahamAndFScore(f, lastPrice);
   renderPhilosophies(f);
 
   document.getElementById('fundCompanyHeader').textContent =
@@ -866,7 +867,8 @@ function init() {
       saveStorage();
       const rows = state.watchlist[state.activeSymbol] || [];
       const lp = rows.length ? rows[rows.length - 1].close : 100;
-      renderGrahamAndFScore(curF, lp);
+      state.fundamentals[state.activeSymbol] = Engine.enrichFundamentalsWithModels(state.activeSymbol, curF, lp, rows);
+      renderFundamental();
     });
   });
 
