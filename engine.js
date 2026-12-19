@@ -1,4 +1,4 @@
-// Beyonde Trader Pro - Technical + Fundamental + Auto-Fetch Engine
+// Beyonde Trader Pro - Technical + Fundamental + All Philosophies + Auto-Fetch Engine (v7)
 
 const Engine = (() => {
   function sma(values, period) {
@@ -230,34 +230,6 @@ const Engine = (() => {
     return { rows, fund, isLive: true };
   }
 
-  async function fetchLiveAlphaVantage(symbol, apiKey) {
-    const clean = symbol.trim().toUpperCase();
-    const url = `https://www.alphavantage.co/query?function=TIME_SERIES_DAILY&symbol=${encodeURIComponent(clean)}&outputsize=compact&apikey=${encodeURIComponent(apiKey)}`;
-    const res = await fetch(url);
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const json = await res.json();
-    const series = json['Time Series (Daily)'];
-    if (!series) throw new Error(json['Note'] || json['Information'] || 'Alpha Vantage svarade ej');
-    const rows = Object.keys(series).sort().map(date => {
-      const b = series[date];
-      return {
-        date,
-        open: parseFloat(b['1. open']),
-        high: parseFloat(b['2. high']),
-        low: parseFloat(b['3. low']),
-        close: parseFloat(b['4. close']),
-        volume: parseFloat(b['5. volume']) || 0
-      };
-    });
-    if (rows.length < 15) throw new Error('För få kurser');
-    const lastClose = rows[rows.length - 1].close;
-    return {
-      rows,
-      fund: { ...generateDefaultFundamentals(clean, lastClose), source: 'Live (Alpha Vantage)' },
-      isLive: true
-    };
-  }
-
   const NAME_TO_TICKER = {
     'APPLE': 'AAPL',
     'MICROSOFT': 'MSFT',
@@ -284,7 +256,6 @@ const Engine = (() => {
     return q.replace(/\s+/g, '');
   }
 
-  // One-click automatic stock fetch with ZERO API keys required
   async function autoFetchStock(query) {
     const clean = resolveTickerQuery(query);
     try {
@@ -299,6 +270,191 @@ const Engine = (() => {
         error: err.message
       };
     }
+  }
+
+  function calcGrahamNumber(eps, bvps) {
+    const e = Number(eps);
+    const b = Number(bvps);
+    if (!isFinite(e) || !isFinite(b) || e <= 0 || b <= 0) {
+      return { graham: 0, valid: false };
+    }
+    const graham = Math.sqrt(22.5 * e * b);
+    return { graham: +graham.toFixed(2), valid: isFinite(graham) };
+  }
+
+  function buildDefaultFScoreCriteria(f) {
+    const roe = Number(f.roe ?? 12);
+    const roic = Number(f.roic ?? 10);
+    const de = Number(f.debtEquity ?? 0.8);
+    const growth = Number(f.epsGrowth ?? 5);
+    const netM = Number(f.netMargin ?? 8);
+    return {
+      roaPos: roe > 0,
+      ocfPos: netM > 0 || roe > 5,
+      roaImprove: roic >= 10,
+      accrual: netM >= 6,
+      ltDebtDec: de <= 1.2,
+      currRatioInc: de <= 1.5,
+      noNewShares: true,
+      gmImprove: (f.grossMargin ?? 25) >= 25,
+      atImprove: growth >= 3
+    };
+  }
+
+  function calcPiotroskiFScore(criteria) {
+    const keys = [
+      'roaPos', 'ocfPos', 'roaImprove', 'accrual',
+      'ltDebtDec', 'currRatioInc', 'noNewShares', 'gmImprove', 'atImprove'
+    ];
+    let score = 0;
+    const details = {};
+    for (const k of keys) {
+      const ok = Boolean(criteria && criteria[k]);
+      details[k] = ok;
+      if (ok) score += 1;
+    }
+    return { score, max: 9, details };
+  }
+
+  function enrichFundamentalsWithModels(symbol, fund, lastPrice, rows = []) {
+    const p = Number(lastPrice || fund.price || 100);
+    const pe = Number(fund.pe > 0 ? fund.pe : 18);
+    const pb = Number(fund.pb > 0 ? fund.pb : 2.5);
+    const roe = Number(fund.roe ?? 14);
+    const roic = Number(fund.roic ?? 12);
+    const de = Number(fund.debtEquity ?? 0.7);
+    const divYield = Number(fund.divYield ?? 2.0);
+    const epsGrowth = Number(fund.epsGrowth ?? 8.0);
+    const grossMargin = Number(fund.grossMargin ?? 30.0);
+    const netMargin = Number(fund.netMargin ?? 10.0);
+    const fcfYield = Number(fund.fcfYield ?? 4.5);
+
+    const eps = (isFinite(Number(fund.eps)) && Number(fund.eps) > 0)
+      ? +Number(fund.eps).toFixed(2)
+      : (pe > 0 ? +(p / pe).toFixed(2) : +(p * 0.05).toFixed(2));
+
+    const bvps = (isFinite(Number(fund.bvps)) && Number(fund.bvps) > 0)
+      ? +Number(fund.bvps).toFixed(2)
+      : (pb > 0 ? +(p / pb).toFixed(2) : +(p * 0.4).toFixed(2));
+
+    const grahamRes = calcGrahamNumber(eps, bvps);
+    const fscoreCriteria = fund.fscoreCriteria || buildDefaultFScoreCriteria({
+      ...fund, roe, roic, debtEquity: de, epsGrowth, grossMargin, netMargin
+    });
+    const fscoreRes = calcPiotroskiFScore(fscoreCriteria);
+
+    const earningsYield = pe > 0 ? +(100 / pe).toFixed(1) : 0;
+    const magicScore = Math.max(0, Math.min(100, Math.round(roic * 2.2 + earningsYield * 2.0)));
+
+    let buffetScore = 40;
+    if (roe >= 15) buffetScore += 18; else if (roe >= 10) buffetScore += 10;
+    if (roic >= 12) buffetScore += 18; else if (roic >= 8) buffetScore += 9;
+    if (de <= 0.8) buffetScore += 12; else if (de <= 1.3) buffetScore += 6;
+    if (netMargin >= 12) buffetScore += 12; else if (netMargin >= 7) buffetScore += 6;
+    buffetScore = Math.max(0, Math.min(100, buffetScore));
+
+    const pegApprox = epsGrowth > 0 ? +(pe / epsGrowth).toFixed(2) : 99;
+    let lynchScore = 45;
+    if (pegApprox > 0 && pegApprox <= 1.2) lynchScore += 25;
+    else if (pegApprox <= 1.8) lynchScore += 14;
+    if (epsGrowth >= 8 && epsGrowth <= 28) lynchScore += 15;
+    if (de <= 1.0) lynchScore += 15;
+    lynchScore = Math.max(0, Math.min(100, lynchScore));
+
+    let divScore = 35;
+    if (divYield >= 4.0) divScore += 25; else if (divYield >= 2.0) divScore += 15; else if (divYield >= 0.8) divScore += 8;
+    if (epsGrowth >= 5) divScore += 20; else if (epsGrowth >= 0) divScore += 10;
+    if (de <= 1.0) divScore += 20; else if (de <= 1.6) divScore += 10;
+    divScore = Math.max(0, Math.min(100, divScore));
+
+    let fcfScore = 40;
+    if (fcfYield >= 6.0) fcfScore += 25; else if (fcfYield >= 3.5) fcfScore += 15; else if (fcfYield >= 1.5) fcfScore += 8;
+    if (netMargin >= 12) fcfScore += 20; else if (netMargin >= 6) fcfScore += 10;
+    if (grossMargin >= 35) fcfScore += 15;
+    fcfScore = Math.max(0, Math.min(100, fcfScore));
+
+    let trendScore = 50;
+    let trendLabel = 'Neutral trend';
+    if (Array.isArray(rows) && rows.length >= 20) {
+      const closes = rows.map(r => r.close);
+      const s200Arr = sma(closes, Math.min(200, closes.length));
+      const s200 = s200Arr[s200Arr.length - 1];
+      const rArr = rsi(closes, 14);
+      const lastRsi = rArr[rArr.length - 1] ?? 50;
+      const above200 = s200 !== null ? p >= s200 : true;
+      trendScore = (above200 ? 65 : 30) + (lastRsi >= 45 && lastRsi <= 70 ? 20 : 5);
+      trendScore = Math.max(0, Math.min(100, trendScore));
+      trendLabel = `${above200 ? 'Över SMA200' : 'Under SMA200'} • RSI ${lastRsi.toFixed(1)}`;
+    }
+
+    const grahamMarginPct = (grahamRes.valid && p > 0)
+      ? +(((grahamRes.graham - p) / p) * 100).toFixed(1)
+      : null;
+
+    return {
+      ...fund,
+      price: p,
+      pe,
+      pb,
+      roe,
+      roic,
+      debtEquity: de,
+      divYield,
+      epsGrowth,
+      grossMargin,
+      netMargin,
+      fcfYield,
+      eps,
+      bvps,
+      grahamNumber: grahamRes.valid ? grahamRes.graham : null,
+      grahamMarginPct,
+      fscoreCriteria,
+      fscore: fscoreRes.score,
+      philosophies: {
+        graham: {
+          title: 'Benjamin Graham (Value & Margin of Safety)',
+          score: grahamMarginPct !== null ? Math.max(0, Math.min(100, Math.round(50 + grahamMarginPct))) : 50,
+          summary: grahamRes.valid
+            ? `Graham Number: ${grahamRes.graham.toFixed(2)} (${grahamMarginPct >= 0 ? '+' : ''}${grahamMarginPct}% mot kurs)`
+            : 'Saknar positiv EPS/BVPS för Graham Number'
+        },
+        piotroski: {
+          title: 'Joseph Piotroski (F-Score 0–9)',
+          score: Math.round((fscoreRes.score / 9) * 100),
+          summary: `F-Score: ${fscoreRes.score} / 9 kriterier uppfyllda`
+        },
+        buffett: {
+          title: 'Warren Buffett (Vallgrav & Kvalitet)',
+          score: buffetScore,
+          summary: `ROIC ${roic.toFixed(1)}%, ROE ${roe.toFixed(1)}%, D/E ${de.toFixed(2)}`
+        },
+        greenblatt: {
+          title: 'Joel Greenblatt (Magic Formula)',
+          score: magicScore,
+          summary: `ROIC ${roic.toFixed(1)}% & Earnings Yield ~${earningsYield.toFixed(1)}%`
+        },
+        lynch: {
+          title: 'Peter Lynch (GARP / Tillväxt till rimligt pris)',
+          score: lynchScore,
+          summary: `EPS-tillväxt ${epsGrowth.toFixed(1)}% (PEG ~${pegApprox <= 20 ? pegApprox.toFixed(2) : '–'})`
+        },
+        dividend: {
+          title: 'Utdelning & Tillväxt (Dividend Growth)',
+          score: divScore,
+          summary: `Direktavk. ${divYield.toFixed(1)}%, EPS-tillv. ${epsGrowth.toFixed(1)}%, D/E ${de.toFixed(2)}`
+        },
+        fcf: {
+          title: 'Kassaflöde & FCF Yield',
+          score: fcfScore,
+          summary: `FCF Yield ${fcfYield.toFixed(1)}%, Nettomarginal ${netMargin.toFixed(1)}%`
+        },
+        momentum: {
+          title: 'Trend & Momentum',
+          score: trendScore,
+          summary: trendLabel
+        }
+      }
+    };
   }
 
   function calcIntrinsicDCF(eps, growthPct, discountPct, terminalPct, years = 5) {
@@ -598,55 +754,9 @@ const Engine = (() => {
     return out;
   }
 
-  
-
-  // --- GRAHAM NUMBER & PIOTROSKI F-SCORE (v5) ---
-  function calcGrahamNumber(eps, bvps) {
-    const e = Number(eps);
-    const b = Number(bvps);
-    if (!isFinite(e) || !isFinite(b) || e <= 0 || b <= 0) {
-      return { graham: 0, valid: false };
-    }
-    const graham = Math.sqrt(22.5 * e * b);
-    return { graham: +graham.toFixed(2), valid: isFinite(graham) };
-  }
-
-  function buildDefaultFScoreCriteria(f) {
-    const roe = Number(f.roe ?? 12);
-    const roic = Number(f.roic ?? 10);
-    const de = Number(f.debtEquity ?? 0.8);
-    const growth = Number(f.epsGrowth ?? 5);
-    const netM = Number(f.netMargin ?? 8);
-    return {
-      roaPos: roe > 0,
-      ocfPos: netM > 0 || roe > 5,
-      roaImprove: roic >= 10,
-      accrual: netM >= 6,
-      ltDebtDec: de <= 1.2,
-      currRatioInc: de <= 1.5,
-      noNewShares: true,
-      gmImprove: (f.grossMargin ?? 25) >= 25,
-      atImprove: growth >= 3
-    };
-  }
-
-  function calcPiotroskiFScore(criteria) {
-    const keys = [
-      'roaPos', 'ocfPos', 'roaImprove', 'accrual',
-      'ltDebtDec', 'currRatioInc', 'noNewShares', 'gmImprove', 'atImprove'
-    ];
-    let score = 0;
-    const details = {};
-    for (const k of keys) {
-      const ok = Boolean(criteria && criteria[k]);
-      details[k] = ok;
-      if (ok) score += 1;
-    }
-    return { score, max: 9, details };
-  }
-
   return {
-    sma, ema, rsi, macd, bollinger, atr, calcGrahamNumber, buildDefaultFScoreCriteria, calcPiotroskiFScore,
+    sma, ema, rsi, macd, bollinger, atr,
+    calcGrahamNumber, buildDefaultFScoreCriteria, calcPiotroskiFScore, enrichFundamentalsWithModels,
     generateDemoData, generateDefaultFundamentals, resolveTickerQuery, autoFetchStock, parseCSV,
     calcIntrinsicDCF, calcFundamentalScore, calcDividendProjection,
     backtest, monthlyHeatmap, scanWatchlist, correlationMatrix

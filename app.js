@@ -79,8 +79,9 @@ async function runAutoFetch(targetSym) {
 
   setStatus(`Söker och hämtar all data för ${inputSym}...`);
   const res = await Engine.autoFetchStock(inputSym);
+  const lastFetchedPrice = res.rows && res.rows.length ? res.rows[res.rows.length - 1].close : 100;
   state.watchlist[inputSym] = res.rows;
-  state.fundamentals[inputSym] = res.fund;
+  state.fundamentals[inputSym] = Engine.enrichFundamentalsWithModels(inputSym, res.fund, lastFetchedPrice, res.rows);
   state.activeSymbol = inputSym;
   state.dataBadge = {
     sym: inputSym,
@@ -325,18 +326,37 @@ function renderGrahamAndFScore(f, lastPrice) {
           [k]: cb.checked
         };
         saveStorage();
-        renderGrahamAndFScore(curF, lastPrice);
+        const updated = Engine.enrichFundamentalsWithModels(state.activeSymbol, curF, lastPrice, state.watchlist[state.activeSymbol] || []);
+        state.fundamentals[state.activeSymbol] = updated;
+        renderGrahamAndFScore(updated, lastPrice);
+        renderPhilosophies(updated);
       });
     });
   }
 }
 
+
+function renderPhilosophies(enrichedFund) {
+  const grid = document.getElementById('philosophiesGrid');
+  if (!grid || !enrichedFund || !enrichedFund.philosophies) return;
+  const list = Object.values(enrichedFund.philosophies);
+  grid.innerHTML = list.map(item => {
+    const cls = item.score >= 70 ? 'pos' : item.score >= 45 ? 'warn' : 'neg';
+    return `<div class="kpi">
+      <div class="kpi-label">${item.title}</div>
+      <div class="kpi-value ${cls}" style="font-size:1.15rem;margin:4px 0;">${item.score} / 100</div>
+      <div style="font-size:0.82rem;color:var(--muted);">${item.summary}</div>
+    </div>`;
+  }).join('');
+}
+
 function renderFundamental() {
   const rows = state.watchlist[state.activeSymbol] || [];
   const lastPrice = rows.length ? rows[rows.length - 1].close : 150;
-  const f = state.fundamentals[state.activeSymbol] || Engine.generateDefaultFundamentals(state.activeSymbol, lastPrice);
-  f.price = lastPrice;
+  const rawF = state.fundamentals[state.activeSymbol] || Engine.generateDefaultFundamentals(state.activeSymbol, lastPrice);
+  const f = Engine.enrichFundamentalsWithModels(state.activeSymbol, rawF, lastPrice, rows);
   state.fundamentals[state.activeSymbol] = f;
+  renderPhilosophies(f);
 
   document.getElementById('fundCompanyHeader').textContent =
     `${f.name || state.activeSymbol} (${state.activeSymbol}) – ${f.sector || 'Bolagsanalys'}`;
