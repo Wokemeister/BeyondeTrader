@@ -387,9 +387,19 @@ const Engine = (() => {
       trendLabel = `${above200 ? 'Över SMA200' : 'Under SMA200'} • RSI ${lastRsi.toFixed(1)}`;
     }
 
-    const grahamMarginPct = (grahamRes.valid && p > 0)
-      ? +(((grahamRes.graham - p) / p) * 100).toFixed(1)
+    // Compare Graham Number against effective price (p, or fund.price if p is stale/missing)
+    const refPrice = (isFinite(Number(fund.price)) && Number(fund.price) > 0 && Math.abs(Number(fund.price) - p) / Math.max(p, 1) > 0.4)
+      ? Number(fund.price)
+      : (p > 0 ? p : Number(fund.price) || 0);
+    const grahamMarginPct = (grahamRes.valid && refPrice > 0)
+      ? +(((grahamRes.graham - refPrice) / refPrice) * 100).toFixed(1)
       : null;
+    // Smooth curve so large positive upside (> +50%) scales cleanly toward 100 without clamping prematurely
+    const grahamScore = grahamMarginPct === null
+      ? 50
+      : grahamMarginPct >= 0
+        ? Math.max(50, Math.min(100, Math.round(50 + 50 * (1 - Math.exp(-grahamMarginPct / 45)))))
+        : Math.max(0, Math.min(49, Math.round(50 + grahamMarginPct)));
 
     return {
       ...fund,
@@ -416,9 +426,9 @@ const Engine = (() => {
       philosophies: {
         graham: {
           title: 'Benjamin Graham (Value & Margin of Safety)',
-          score: grahamMarginPct !== null ? Math.max(0, Math.min(100, Math.round(50 + grahamMarginPct))) : 50,
+          score: grahamScore,
           summary: grahamRes.valid
-            ? `Graham Number: ${grahamRes.graham.toFixed(2)} (${grahamMarginPct >= 0 ? '+' : ''}${grahamMarginPct}% mot kurs)`
+            ? `Graham Number: ${grahamRes.graham.toFixed(2)} vs kurs ${refPrice.toFixed(2)} (${grahamMarginPct >= 0 ? '+' : ''}${grahamMarginPct}%)`
             : 'Saknar positiv EPS/BVPS för Graham Number'
         },
         piotroski: {
