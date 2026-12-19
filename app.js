@@ -378,6 +378,21 @@ function renderFundamental() {
     document.getElementById('glennScoreMeta').textContent =
       `Medelvärde över ${glennRes.count} delanalyser (alla filosofier, F-Score & fundamentalpoäng) för ${state.activeSymbol}.`;
   }
+  const gCls = glennRes.score >= 70 ? 'pos' : glennRes.score >= 45 ? 'warn' : 'neg';
+  if (document.getElementById('glennPhilAvgBadge')) {
+    const bEl = document.getElementById('glennPhilAvgBadge');
+    bEl.textContent = `Glenn Sandström Score: ${glennRes.score} / 100`;
+    bEl.className = 'kpi-value ' + gCls;
+  }
+  if (document.getElementById('glennPhilAvgValue')) {
+    const vEl = document.getElementById('glennPhilAvgValue');
+    vEl.textContent = `${glennRes.score} / 100`;
+    vEl.className = 'kpi-value ' + gCls;
+  }
+  if (document.getElementById('glennPhilAvgSub')) {
+    document.getElementById('glennPhilAvgSub').textContent =
+      `Medelvärde av ${glennRes.count} delanalyser (Graham, Piotroski, Buffett, Greenblatt, Lynch, Utdelning, FCF, Trend & Fundamentalpoäng) för ${state.activeSymbol}.`;
+  }
   renderPhilosophies(f);
 
   document.getElementById('fundCompanyHeader').textContent =
