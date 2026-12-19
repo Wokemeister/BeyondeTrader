@@ -79,6 +79,17 @@
         </div>
 
         <div class="card">
+          <div class="card-header"><div class="card-title">Volym, VWAP &amp; Stöd/Motstånd (Uppdateras automatiskt)</div></div>
+          <div class="grid-6" style="margin-bottom:0;">
+            <div class="kpi"><div class="kpi-label">VWAP (60d)</div><div id="kpiVwap" class="kpi-value info">–</div></div>
+            <div class="kpi"><div class="kpi-label">Relativ Volym (RVOL)</div><div id="kpiRvol" class="kpi-value">–</div></div>
+            <div class="kpi"><div class="kpi-label">OBV (Kumulativ)</div><div id="kpiObv" class="kpi-value" style="font-size:0.95rem;">–</div></div>
+            <div class="kpi"><div class="kpi-label">Stöd (20d)</div><div id="kpiSupport" class="kpi-value pos">–</div></div>
+            <div class="kpi"><div class="kpi-label">Motstånd (20d)</div><div id="kpiResist" class="kpi-value neg">–</div></div>
+            <div class="kpi"><div class="kpi-label">52v Intervall</div><div id="kpi52w" class="kpi-value" style="font-size:0.9rem;">–</div></div>
+          </div>
+        </div>
+        <div class="card">
           <div class="card-header">
             <div class="card-title">Technical Price Chart (SMA20, Bollinger Bands &amp; Buy/Sell Markers)</div>
             <div style="display:flex; flex-wrap:wrap; gap:8px;">
@@ -305,6 +316,19 @@
             <div id="fscoreBadge" class="kpi-value info" style="font-size:1.15rem;">– / 9</div>
           </div>
           <div id="fscoreChecks" class="grid-3" style="margin-bottom:6px;gap:6px;"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Multiplar, Utdelningsandel &amp; Kassaflödeskvalitet</div>
+          <div id="philAvgBadge" class="kpi-value pos" style="font-size:1rem;">Snitt filosofi: –/100</div>
+        </div>
+        <div class="grid-4" style="margin-bottom:0;">
+          <div class="kpi"><div class="kpi-label">Est. EV / EBITDA</div><div id="fEvEbitda" class="kpi-value info">–</div></div>
+          <div class="kpi"><div class="kpi-label">Utdelningsandel (Payout)</div><div id="fPayout" class="kpi-value">–</div></div>
+          <div class="kpi"><div class="kpi-label">FCF / Vinstkonvertering</div><div id="fFcfConv" class="kpi-value pos">–</div></div>
+          <div class="kpi"><div class="kpi-label">FCF Yield</div><div id="fFcfYield" class="kpi-value">–</div></div>
         </div>
       </div>
 

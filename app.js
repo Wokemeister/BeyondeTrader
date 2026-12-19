@@ -136,6 +136,18 @@ function renderTechnical() {
   document.getElementById('kpiBb').textContent = (lastLower !== null && lastUpper !== null)
     ? `${lastLower.toFixed(1)} – ${lastUpper.toFixed(1)}` : '–';
 
+  const extras = Engine.calcTechnicalExtras(rows);
+  if (document.getElementById('kpiVwap')) document.getElementById('kpiVwap').textContent = extras.vwap !== null ? extras.vwap.toFixed(2) : '–';
+  if (document.getElementById('kpiRvol')) {
+    const rvEl = document.getElementById('kpiRvol');
+    rvEl.textContent = extras.rvol.toFixed(2) + 'x';
+    rvEl.className = 'kpi-value ' + (extras.rvol >= 1.3 ? 'pos' : extras.rvol < 0.7 ? 'warn' : '');
+  }
+  if (document.getElementById('kpiObv')) document.getElementById('kpiObv').textContent = Number(extras.obvLast).toLocaleString('sv-SE');
+  if (document.getElementById('kpiSupport')) document.getElementById('kpiSupport').textContent = extras.support !== null ? extras.support.toFixed(2) : '–';
+  if (document.getElementById('kpiResist')) document.getElementById('kpiResist').textContent = extras.resistance !== null ? extras.resistance.toFixed(2) : '–';
+  if (document.getElementById('kpi52w')) document.getElementById('kpi52w').textContent = (extras.low52w !== null && extras.high52w !== null) ? `${extras.low52w.toFixed(1)} – ${extras.high52w.toFixed(1)}` : '–';
+
   const stratA = document.getElementById('stratA')?.value || 'sma_cross';
   const btMarkers = Engine.backtest(rows, stratA, 100000).trades;
   Charts.drawPriceChart(document.getElementById('priceCanvas'), rows, state.chartMode, state.showBB, btMarkers);
@@ -367,6 +379,15 @@ function renderFundamental() {
   document.getElementById('fRoic').textContent = f.roic.toFixed(1) + '%';
   document.getElementById('fDe').textContent = f.debtEquity.toFixed(2);
   document.getElementById('fDiv').textContent = f.divYield.toFixed(1) + '%';
+  if (document.getElementById('fEvEbitda')) document.getElementById('fEvEbitda').textContent = (f.evEbitda ?? 12).toFixed(1) + 'x';
+  if (document.getElementById('fPayout')) document.getElementById('fPayout').textContent = (f.payoutRatio ?? 35).toFixed(1) + '%';
+  if (document.getElementById('fFcfConv')) document.getElementById('fFcfConv').textContent = (f.fcfConversion ?? 95) + '%';
+  if (document.getElementById('fFcfYield')) document.getElementById('fFcfYield').textContent = (f.fcfYield ?? 4.5).toFixed(1) + '%';
+  if (document.getElementById('philAvgBadge') && f.philosophies) {
+    const vals = Object.values(f.philosophies);
+    const avg = vals.length ? Math.round(vals.reduce((a, b) => a + b.score, 0) / vals.length) : 0;
+    document.getElementById('philAvgBadge').textContent = `Snitt filosofi: ${avg} / 100`;
+  }
 
   const score = Engine.calcFundamentalScore(f);
   const sEl = document.getElementById('fScore');

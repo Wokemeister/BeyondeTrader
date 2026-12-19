@@ -410,6 +410,9 @@ const Engine = (() => {
       grahamMarginPct,
       fscoreCriteria,
       fscore: fscoreRes.score,
+      evEbitda: +(Math.max(4.5, pe * 0.72 + de * 2.1)).toFixed(1),
+      payoutRatio: Math.min(95, Math.max(0, +(divYield * (pe / 100) * 100).toFixed(1))),
+      fcfConversion: +(Math.min(160, Math.max(35, fcfYield * 18 + netMargin * 1.4))).toFixed(0),
       philosophies: {
         graham: {
           title: 'Benjamin Graham (Value & Margin of Safety)',
@@ -754,8 +757,56 @@ const Engine = (() => {
     return out;
   }
 
+
+  function calcTechnicalExtras(rows) {
+    if (!Array.isArray(rows) || !rows.length) {
+      return {
+        vwap: null, obvLast: 0, rvol: 1.0,
+        support: null, resistance: null, high52w: null, low52w: null
+      };
+    }
+    const closes = rows.map(r => r.close);
+    const highs = rows.map(r => r.high);
+    const lows = rows.map(r => r.low);
+    const vols = rows.map(r => Number(r.volume) || 0);
+
+    // VWAP beräknad över senast tillgängliga fönster (upp till 60 dagar för daglig data)
+    const win = rows.slice(-60);
+    let pvSum = 0, vSum = 0;
+    for (const r of win) {
+      const typical = (r.high + r.low + r.close) / 3;
+      const vol = Number(r.volume) || 0;
+      pvSum += typical * vol;
+      vSum += vol;
+    }
+    const vwap = vSum > 0 ? +(pvSum / vSum).toFixed(2) : +(closes[closes.length - 1]).toFixed(2);
+
+    // On-Balance Volume (OBV)
+    let obv = 0;
+    for (let i = 1; i < closes.length; i++) {
+      if (closes[i] > closes[i - 1]) obv += vols[i];
+      else if (closes[i] < closes[i - 1]) obv -= vols[i];
+    }
+
+    // Relativ Volym (senaste dag mot snitt senaste 20 dagar)
+    const lastVol = vols[vols.length - 1] || 0;
+    const prev20 = vols.slice(-21, -1);
+    const avg20 = prev20.length ? prev20.reduce((a, b) => a + b, 0) / prev20.length : lastVol;
+    const rvol = avg20 > 0 ? +(lastVol / avg20).toFixed(2) : 1.0;
+
+    // 52-veckors högsta/lägsta (~252 handelsdagar) samt närliggande stöd/motstånd (20 dagar)
+    const yr = rows.slice(-252);
+    const high52w = +Math.max(...yr.map(r => r.high)).toFixed(2);
+    const low52w = +Math.min(...yr.map(r => r.low)).toFixed(2);
+    const recent20 = rows.slice(-20);
+    const support = +Math.min(...recent20.map(r => r.low)).toFixed(2);
+    const resistance = +Math.max(...recent20.map(r => r.high)).toFixed(2);
+
+    return { vwap, obvLast: Math.round(obv), rvol, support, resistance, high52w, low52w };
+  }
+
   return {
-    sma, ema, rsi, macd, bollinger, atr,
+    sma, ema, rsi, macd, bollinger, atr, calcTechnicalExtras,
     calcGrahamNumber, buildDefaultFScoreCriteria, calcPiotroskiFScore, enrichFundamentalsWithModels,
     generateDemoData, generateDefaultFundamentals, resolveTickerQuery, autoFetchStock, parseCSV,
     calcIntrinsicDCF, calcFundamentalScore, calcDividendProjection,
