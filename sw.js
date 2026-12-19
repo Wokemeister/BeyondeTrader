@@ -1,4 +1,4 @@
-const CACHE_NAME = 'beyonde-trader-tf-v9';
+const CACHE_NAME = 'beyonde-trader-tf-v10';
 const ASSETS = [
   './',
   './index.html',

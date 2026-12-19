@@ -452,8 +452,10 @@ function renderFundamental() {
   const rowsAll = Object.keys(state.watchlist).map(sym => {
     const rArr = state.watchlist[sym];
     const p = rArr && rArr.length ? rArr[rArr.length - 1].close : 100;
-    const item = state.fundamentals[sym] || Engine.generateDefaultFundamentals(sym, p);
-    return { sym, p, ...item, sc: Engine.calcFundamentalScore(item) };
+    const rawItem = state.fundamentals[sym] || Engine.generateDefaultFundamentals(sym, p);
+    const enriched = Engine.enrichFundamentalsWithModels(sym, rawItem, p, rArr || []);
+    const glenn = Engine.calcGlennSandstromScore(enriched);
+    return { sym, p, ...enriched, sc: Engine.calcFundamentalScore(enriched), glennScore: glenn.score };
   });
 
   document.getElementById('fundScreenerBody').innerHTML = rowsAll.map(item => `
@@ -466,6 +468,7 @@ function renderFundamental() {
       <td class="${item.debtEquity <= 1.0 ? 'pos' : 'neg'}">${item.debtEquity.toFixed(2)}</td>
       <td>${item.divYield.toFixed(1)}%</td>
       <td><span class="badge ${item.sc >= 70 ? 'badge-buy' : item.sc >= 45 ? 'badge-hold' : 'badge-sell'}">${item.sc}/100</span></td>
+      <td><span class="badge ${item.glennScore >= 70 ? 'badge-buy' : item.glennScore >= 45 ? 'badge-hold' : 'badge-sell'}">${item.glennScore}/100</span></td>
       <td><button class="btn btn-sm" onclick="selectSymbolFund('${item.sym}')">Välj</button></td>
     </tr>
   `).join('');
