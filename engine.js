@@ -1,4 +1,4 @@
-// Beyonde Trader Pro - Technical + Fundamental + All Philosophies + Auto-Fetch Engine (v7)
+// Beyonde Trader Pro - Technical + Fundamental + All Philosophies + Auto-Fetch Engine (v8)
 
 const Engine = (() => {
   function sma(values, period) {
@@ -153,7 +153,7 @@ const Engine = (() => {
       'NVDA': { name: 'NVIDIA Corp.', sector: 'Halvledare / AI', pe: 42.0, pb: 32.5, ps: 22.0, roe: 78.0, roic: 56.0, grossMargin: 74.5, netMargin: 52.0, debtEquity: 0.41, divYield: 0.1, epsGrowth: 38.0, fcfYield: 2.9 },
       'ERIC-B.ST': { name: 'Ericsson Ser. B', sector: 'Telekom / Nätverk', pe: 16.2, pb: 2.1, ps: 1.1, roe: 12.5, roic: 9.8, grossMargin: 43.0, netMargin: 7.4, debtEquity: 0.34, divYield: 3.1, epsGrowth: 6.4, fcfYield: 6.2 }
     };
-    if (presets[s]) return { ...presets[s], price: lastPrice, source: 'Profil' };
+    if (presets[s]) return { ...presets[s], price: lastPrice, source: 'Profil (Estimat)', isEstimatedFund: true };
 
     let seed = seedFromSymbol(s);
     const r = () => {
@@ -175,26 +175,38 @@ const Engine = (() => {
       divYield: +(0.2 + r() * 5.2).toFixed(1),
       epsGrowth: +(-2 + r() * 24).toFixed(1),
       fcfYield: +(1.5 + r() * 7.5).toFixed(1),
-      source: 'Estimat'
+      source: 'Estimat',
+      isEstimatedFund: true
     };
+  }
+
+  async function fetchJsonWithTimeout(url, timeoutMs = 5500) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, { signal: controller.signal });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return await res.json();
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   async function fetchViaProxies(targetUrl) {
     const proxies = [
-      `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
-      `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`
+      (u) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+      (u) => `https://corsproxy.io/?url=${encodeURIComponent(u)}`,
+      (u) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`
     ];
     let lastErr = null;
-    for (const pUrl of proxies) {
+    for (const makeUrl of proxies) {
       try {
-        const res = await fetch(pUrl);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return await res.json();
+        return await fetchJsonWithTimeout(makeUrl(targetUrl), 5500);
       } catch (e) {
         lastErr = e;
       }
     }
-    throw lastErr || new Error('Proxy error');
+    throw lastErr || new Error('Alla öppna proxy-källor svarade inte');
   }
 
   async function fetchLiveYahoo(symbol) {
@@ -202,30 +214,32 @@ const Engine = (() => {
     const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(clean)}?range=2y&interval=1d`;
     const json = await fetchViaProxies(url);
     const result = json?.chart?.result?.[0];
-    if (!result || !result.timestamp) throw new Error('Ingen prisdata');
-    const q = result.indicators.quote[0];
+    if (!result || !result.timestamp) throw new Error('Ingen prisdata i svaret');
+    const q = result.indicators?.quote?.[0];
+    if (!q || !Array.isArray(q.close)) throw new Error('Saknar stängningskurser');
     const meta = result.meta || {};
     const rows = [];
     for (let i = 0; i < result.timestamp.length; i++) {
-      if (q.close[i] == null) continue;
+      if (q.close[i] == null || !isFinite(q.close[i])) continue;
       rows.push({
         date: new Date(result.timestamp[i] * 1000).toISOString().slice(0, 10),
-        open: +(q.open[i] ?? q.close[i]).toFixed(2),
-        high: +(q.high[i] ?? q.close[i]).toFixed(2),
-        low: +(q.low[i] ?? q.close[i]).toFixed(2),
+        open: +(q.open?.[i] ?? q.close[i]).toFixed(2),
+        high: +(q.high?.[i] ?? q.close[i]).toFixed(2),
+        low: +(q.low?.[i] ?? q.close[i]).toFixed(2),
         close: +q.close[i].toFixed(2),
-        volume: q.volume[i] ?? 0
+        volume: q.volume?.[i] ?? 0
       });
     }
-    if (rows.length < 20) throw new Error('För få datapunkter');
+    if (rows.length < 20) throw new Error('För få historiska datapunkter');
 
     const lastClose = rows[rows.length - 1].close;
     const base = generateDefaultFundamentals(clean, lastClose);
     const fund = {
       ...base,
       name: meta.shortName || meta.longName || base.name,
-      price: meta.regularMarketPrice || lastClose,
-      source: 'Live (Yahoo)'
+      price: isFinite(meta.regularMarketPrice) ? meta.regularMarketPrice : lastClose,
+      source: 'Live Kurser + Est. Nyckeltal',
+      isEstimatedFund: true
     };
     return { rows, fund, isLive: true };
   }
@@ -265,7 +279,7 @@ const Engine = (() => {
       const last = rows[rows.length - 1].close;
       return {
         rows,
-        fund: { ...generateDefaultFundamentals(clean, last), source: 'Auto-Simulerad' },
+        fund: { ...generateDefaultFundamentals(clean, last), source: 'Simulerad (Fallback)', isEstimatedFund: true },
         isLive: false,
         error: err.message
       };
@@ -387,14 +401,12 @@ const Engine = (() => {
       trendLabel = `${above200 ? 'Över SMA200' : 'Under SMA200'} • RSI ${lastRsi.toFixed(1)}`;
     }
 
-    // Compare Graham Number against effective price (p, or fund.price if p is stale/missing)
     const refPrice = (isFinite(Number(fund.price)) && Number(fund.price) > 0 && Math.abs(Number(fund.price) - p) / Math.max(p, 1) > 0.4)
       ? Number(fund.price)
       : (p > 0 ? p : Number(fund.price) || 0);
     const grahamMarginPct = (grahamRes.valid && refPrice > 0)
       ? +(((grahamRes.graham - refPrice) / refPrice) * 100).toFixed(1)
       : null;
-    // Smooth curve so large positive upside (> +50%) scales cleanly toward 100 without clamping prematurely
     const grahamScore = grahamMarginPct === null
       ? 50
       : grahamMarginPct >= 0
@@ -472,10 +484,10 @@ const Engine = (() => {
 
   function calcIntrinsicDCF(eps, growthPct, discountPct, terminalPct, years = 5) {
     let pv = 0;
-    let curEps = eps;
-    const g = growthPct / 100;
-    const r = Math.max(0.02, discountPct / 100);
-    const t = terminalPct / 100;
+    let curEps = Number(eps) || 0;
+    const g = (Number(growthPct) || 0) / 100;
+    const r = Math.max(0.02, (Number(discountPct) || 9.5) / 100);
+    const t = (Number(terminalPct) || 2.5) / 100;
     for (let y = 1; y <= years; y++) {
       curEps = curEps * (1 + g);
       pv += curEps / Math.pow(1 + r, y);
@@ -619,7 +631,7 @@ const Engine = (() => {
     return { sharpe, sortino, calmar, maxWinStreak, maxLossStreak, avgR };
   }
 
-  function backtest(rows, strategy, initialCapital = 100000, customRule = null, splitRatio = 1.0) {
+  function backtest(rows, strategy, initialCapital = 100000, customRule = null, splitRatio = 1.0, opts = {}) {
     const endIdx = Math.max(10, Math.floor(rows.length * splitRatio));
     const subRows = rows.slice(0, endIdx);
     const closes = subRows.map(r => r.close);
@@ -631,22 +643,39 @@ const Engine = (() => {
     const r = rsi(closes, 14);
     const m = macd(closes);
 
+    const feePct = Math.max(0, Number(opts.feePct) || 0) / 100;
+    const slipPct = Math.max(0, Number(opts.slipPct) || 0) / 100;
+    const slPct = Math.max(0, Number(opts.stopLossPct) || 0);
+    const tpPct = Math.max(0, Number(opts.takeProfitPct) || 0);
+
     let cash = initialCapital, shares = 0, entryPrice = 0, peak = initialCapital, maxDD = 0;
     const equity = [], drawdown = [], trades = [];
 
     for (let i = 0; i < subRows.length; i++) {
-      const sig = evalSignalAt(closes, eFast, eSlow, sma20, sma50, smaFilter, r, m, strategy, i, customRule);
-      if (sig === 'BUY' && shares === 0) {
-        shares = cash / closes[i];
-        entryPrice = closes[i];
+      let sig = evalSignalAt(closes, eFast, eSlow, sma20, sma50, smaFilter, r, m, strategy, i, customRule);
+      if (shares > 0 && entryPrice > 0) {
+        const curMovePct = ((closes[i] - entryPrice) / entryPrice) * 100;
+        if ((slPct > 0 && curMovePct <= -slPct) || (tpPct > 0 && curMovePct >= tpPct)) {
+          sig = 'SELL';
+        }
+      }
+
+      if (sig === 'BUY' && shares === 0 && cash > 0) {
+        const fillPrice = closes[i] * (1 + slipPct);
+        const netCash = cash * (1 - feePct);
+        shares = netCash / fillPrice;
+        entryPrice = fillPrice;
         cash = 0;
-        trades.push({ date: subRows[i].date, side: 'BUY', price: closes[i], pnlPct: 0 });
+        trades.push({ date: subRows[i].date, side: 'BUY', price: +fillPrice.toFixed(2), pnlPct: 0 });
       } else if (sig === 'SELL' && shares > 0) {
-        const value = shares * closes[i];
-        const pnlPct = ((closes[i] - entryPrice) / entryPrice) * 100;
+        const fillPrice = closes[i] * (1 - slipPct);
+        const grossValue = shares * fillPrice;
+        const value = grossValue * (1 - feePct);
+        const pnlPct = ((fillPrice - entryPrice) / entryPrice) * 100 - feePct * 200;
         cash = value;
         shares = 0;
-        trades.push({ date: subRows[i].date, side: 'SELL', price: closes[i], pnlPct });
+        entryPrice = 0;
+        trades.push({ date: subRows[i].date, side: 'SELL', price: +fillPrice.toFixed(2), pnlPct });
       }
       const eq = cash + shares * closes[i];
       if (eq > peak) peak = eq;
@@ -767,7 +796,6 @@ const Engine = (() => {
     return out;
   }
 
-
   function calcTechnicalExtras(rows) {
     if (!Array.isArray(rows) || !rows.length) {
       return {
@@ -776,11 +804,8 @@ const Engine = (() => {
       };
     }
     const closes = rows.map(r => r.close);
-    const highs = rows.map(r => r.high);
-    const lows = rows.map(r => r.low);
     const vols = rows.map(r => Number(r.volume) || 0);
 
-    // VWAP beräknad över senast tillgängliga fönster (upp till 60 dagar för daglig data)
     const win = rows.slice(-60);
     let pvSum = 0, vSum = 0;
     for (const r of win) {
@@ -791,20 +816,17 @@ const Engine = (() => {
     }
     const vwap = vSum > 0 ? +(pvSum / vSum).toFixed(2) : +(closes[closes.length - 1]).toFixed(2);
 
-    // On-Balance Volume (OBV)
     let obv = 0;
     for (let i = 1; i < closes.length; i++) {
       if (closes[i] > closes[i - 1]) obv += vols[i];
       else if (closes[i] < closes[i - 1]) obv -= vols[i];
     }
 
-    // Relativ Volym (senaste dag mot snitt senaste 20 dagar)
     const lastVol = vols[vols.length - 1] || 0;
     const prev20 = vols.slice(-21, -1);
     const avg20 = prev20.length ? prev20.reduce((a, b) => a + b, 0) / prev20.length : lastVol;
     const rvol = avg20 > 0 ? +(lastVol / avg20).toFixed(2) : 1.0;
 
-    // 52-veckors högsta/lägsta (~252 handelsdagar) samt närliggande stöd/motstånd (20 dagar)
     const yr = rows.slice(-252);
     const high52w = +Math.max(...yr.map(r => r.high)).toFixed(2);
     const low52w = +Math.min(...yr.map(r => r.low)).toFixed(2);
@@ -815,9 +837,8 @@ const Engine = (() => {
     return { vwap, obvLast: Math.round(obv), rvol, support, resistance, high52w, low52w };
   }
 
-
   function calcGlennSandstromScore(enrichedFund) {
-    if (!enrichedFund) return { score: 50, count: 0, breakdown: [] };
+    if (!enrichedFund) return { score: 50, count: 0 };
     const scores = [];
     if (enrichedFund.philosophies && typeof enrichedFund.philosophies === 'object') {
       for (const p of Object.values(enrichedFund.philosophies)) {

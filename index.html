@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Beyonde Trader Pro – Teknisk & Fundamental Analys</title>
+  <title>Beyonde Trader Pro – Teknisk &amp; Fundamental Analys</title>
   <meta name="theme-color" content="#00e5a0" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/jpeg" href="./Beyondetrader_2.jpg" />
@@ -14,6 +14,11 @@
   <div class="bg-scrim" aria-hidden="true"></div>
 
   <div class="app-shell">
+    <div id="swUpdateBar" class="status-bar" style="display:none; justify-content:space-between; align-items:center; border-color:rgba(0,229,160,0.5);">
+      <span>Ny version av Beyonde Trader Pro är installerad.</span>
+      <button id="reloadSwBtn" class="btn btn-sm btn-primary">Ladda om nu</button>
+    </div>
+
     <header class="topbar">
       <div class="brand">
         <div class="brand-dot"></div>
@@ -48,11 +53,10 @@
     </header>
 
     <div class="status-bar">
-      <span id="statusText">Enter a stock or ticker and click "⚡ Search &amp; Fetch All Data" – no codes or keys required.</span>
+      <span id="statusText">Enter a stock or ticker and click "⚡ Search &amp; Fetch All Data" – no keys or login required.</span>
       <span id="dataSourceBadge" class="badge badge-sim">VOLV-B.ST • Starter Data</span>
     </div>
 
-    <!-- HUVUDUPPDELNING: TEKNISK ANALYS vs FUNDAMENTAL ANALYS vs VERKTYG -->
     <nav class="tabs">
       <button class="tab-btn active" data-tab="technical">📈 Technical Analysis</button>
       <button class="tab-btn tab-fund" data-tab="fundamental">📊 Fundamental Analysis</button>
@@ -89,6 +93,7 @@
             <div class="kpi"><div class="kpi-label">52v Intervall</div><div id="kpi52w" class="kpi-value" style="font-size:0.9rem;">–</div></div>
           </div>
         </div>
+
         <div class="card">
           <div class="card-header">
             <div class="card-title">Technical Price Chart (SMA20, Bollinger Bands &amp; Buy/Sell Markers)</div>
@@ -96,6 +101,7 @@
               <button id="btnLine" class="btn btn-sm">Line</button>
               <button id="btnCandles" class="btn btn-sm btn-primary">Candlesticks + Volume</button>
               <button id="btnBB" class="btn btn-sm">Bollinger Bands</button>
+              <button id="btnMarkers" class="btn btn-sm">Signalmarkörer</button>
             </div>
           </div>
           <div class="chart-wrap">
@@ -106,7 +112,10 @@
 
       <div id="tech-watchlist" class="subpanel" data-group="tech">
         <div class="card">
-          <div class="card-header"><div class="card-title">Bevakningslista – Tekniska Signaler &amp; Larm</div></div>
+          <div class="card-header">
+            <div class="card-title">Bevakningslista – Tekniska Signaler &amp; Larm</div>
+            <button id="resetWatchlistBtn" class="btn btn-sm">Återställ standardlista</button>
+          </div>
           <div class="form-row">
             <div class="field"><label>Sök ticker</label><input id="wlSearch" class="input" placeholder="t.ex. AAPL" /></div>
             <div class="field">
@@ -182,6 +191,13 @@
             </div>
           </div>
 
+          <div class="form-row">
+            <div class="field"><label>Courtage (%)</label><input id="btFee" class="input" type="number" step="0.05" min="0" value="0.1" /></div>
+            <div class="field"><label>Slippage (%)</label><input id="btSlip" class="input" type="number" step="0.05" min="0" value="0.05" /></div>
+            <div class="field"><label>Stop-loss (%)</label><input id="btSl" class="input" type="number" step="0.5" min="0" value="0" /></div>
+            <div class="field"><label>Take-profit (%)</label><input id="btTp" class="input" type="number" step="0.5" min="0" value="0" /></div>
+          </div>
+
           <div class="card" style="background:rgba(6,11,22,0.68); padding:12px; margin-bottom:12px;">
             <div class="card-title" style="font-size:0.88rem; margin-bottom:8px;">Custom Strategy Builder (utan kod)</div>
             <div class="form-row" style="margin-bottom:0;">
@@ -229,6 +245,7 @@
           <div class="table-wrap"><table id="heatmapTable" class="heatmap-table"></table></div>
         </div>
       </div>
+
       <div id="tech-compare" class="subpanel" data-group="tech">
         <div class="grid-2">
           <div class="card" style="margin-bottom:0;">
@@ -277,7 +294,6 @@
           </div>
         </div>
       </div>
-
     </section>
 
     <!-- 2. FUNDAMENTAL ANALYS -->
@@ -289,7 +305,7 @@
         </div>
         <div id="glennScoreMeta" style="font-size:0.84rem;color:var(--muted);">Uppdateras automatiskt när data hämtas med Search &amp; Fetch All Data.</div>
       </div>
-      <!-- Lägg in och analysera valfri aktie direkt under Fundamental Analys -->
+
       <div class="card">
         <div class="card-header">
           <div class="card-title">Lägg in &amp; Analysera Aktie (Fundamental + Graham + F-Score)</div>
@@ -305,9 +321,6 @@
         </div>
       </div>
 
-
-
-      <!-- Graham Number & Piotroski F-Score kort -->
       <div class="grid-2">
         <div class="card">
           <div class="card-header"><div class="card-title">Graham Number (Benjamin Graham)</div></div>
@@ -341,7 +354,6 @@
         </div>
       </div>
 
-      <!-- Investeringsfilosofier (uppdateras automatiskt vid hämtning/analys) -->
       <div class="card">
         <div class="card-header">
           <div class="card-title">Alla Investeringsfilosofier (Graham, Piotroski, Buffett, Greenblatt, Lynch, Utdelning, FCF &amp; Trend)</div>
@@ -378,7 +390,6 @@
       </div>
 
       <div class="grid-2">
-        <!-- DCF Värderingsmodell -->
         <div class="card">
           <div class="card-header"><div class="card-title">DCF Värderingsmodell (Motiverat Värde)</div></div>
           <div class="form-row">
@@ -391,22 +402,31 @@
             <div class="kpi"><div class="kpi-label">DCF Motiverat Värde</div><div id="dcfIntrinsic" class="kpi-value pos">–</div></div>
             <div class="kpi"><div class="kpi-label">Säkerhetsmarginal</div><div id="dcfMargin" class="kpi-value">–</div></div>
           </div>
-          <div class="chart-wrap sm" style="height:190px;"><canvas id="dcfCanvas"></canvas></div>
+          <div class="table-wrap" style="margin-bottom:10px;">
+            <table>
+              <thead>
+                <tr><th>DCF-scenario</th><th>Motiverat</th><th>Mot kurs</th></tr>
+              </thead>
+              <tbody id="dcfScenarios"></tbody>
+            </table>
+          </div>
+          <div class="chart-wrap sm" style="height:170px;"><canvas id="dcfCanvas"></canvas></div>
         </div>
 
-        <!-- Kvalitetschecklista & Redigera Nyckeltal -->
         <div class="card">
           <div class="card-header"><div class="card-title">Fundamental Kvalitetschecklista</div></div>
           <div id="fundChecklist"></div>
           <div class="card-title" style="font-size:0.88rem; margin:12px 0 8px;">Justera Nyckeltal från Rapport</div>
-          <div class="form-row" style="margin-bottom:0;">
-            <div class="field" style="min-width:85px;"><label>P/E</label><input id="inPe" class="input" type="number" step="0.1" /></div>
-            <div class="field" style="min-width:85px;"><label>P/B</label><input id="inPb" class="input" type="number" step="0.1" /></div>
-            <div class="field" style="min-width:85px;"><label>ROE %</label><input id="inRoe" class="input" type="number" step="0.1" /></div>
-            <div class="field" style="min-width:85px;"><label>ROIC %</label><input id="inRoic" class="input" type="number" step="0.1" /></div>
-            <div class="field" style="min-width:85px;"><label>D/E</label><input id="inDe" class="input" type="number" step="0.01" /></div>
-            <div class="field" style="min-width:85px;"><label>Utd. %</label><input id="inDiv" class="input" type="number" step="0.1" /></div>
+          <div id="fundEditForm" class="form-row" style="margin-bottom:0;">
+            <div class="field" style="min-width:80px;"><label>P/E</label><input id="inPe" class="input" type="number" step="0.1" /></div>
+            <div class="field" style="min-width:80px;"><label>P/B</label><input id="inPb" class="input" type="number" step="0.1" /></div>
+            <div class="field" style="min-width:80px;"><label>ROE %</label><input id="inRoe" class="input" type="number" step="0.1" /></div>
+            <div class="field" style="min-width:80px;"><label>ROIC %</label><input id="inRoic" class="input" type="number" step="0.1" /></div>
+            <div class="field" style="min-width:80px;"><label>D/E</label><input id="inDe" class="input" type="number" step="0.01" /></div>
+            <div class="field" style="min-width:80px;"><label>Utd. %</label><input id="inDiv" class="input" type="number" step="0.1" /></div>
             <div class="field" style="min-width:85px;"><label>EPS-tillv %</label><input id="inEpsGrowth" class="input" type="number" step="0.1" /></div>
+            <div class="field" style="min-width:85px;"><label>Nettomarg %</label><input id="inNetMargin" class="input" type="number" step="0.1" /></div>
+            <div class="field" style="min-width:85px;"><label>FCF Yield %</label><input id="inFcfYield" class="input" type="number" step="0.1" /></div>
             <button id="saveFundBtn" class="btn btn-primary btn-sm">Spara</button>
           </div>
         </div>
@@ -444,7 +464,7 @@
           <div class="grid-3" style="margin-bottom:8px;">
             <div class="kpi"><div class="kpi-label">Affärer</div><div id="jCount" class="kpi-value">0</div></div>
             <div class="kpi"><div class="kpi-label">Win Rate</div><div id="jWinRate" class="kpi-value">0%</div></div>
-            <div class="kpi"><div class="kpi-label">Total PnL</div><div id="jPnl" class="kpi-value">0 kr</div></div>
+            <div class="kpi"><div class="kpi-label">Realiserad PnL</div><div id="jPnl" class="kpi-value">0 kr</div></div>
           </div>
           <div class="chart-wrap xs"><canvas id="journalCanvas"></canvas></div>
         </div>
@@ -463,12 +483,12 @@
       </div>
 
       <div class="card" style="margin-top:16px;">
-        <div class="card-header"><div class="card-title">Egen Handelsjournal</div></div>
+        <div class="card-header"><div class="card-title">Egen Handelsjournal (Lämna Exit tom för öppen position)</div></div>
         <div class="form-row">
           <div class="field"><label>Aktie</label><input id="jSym" class="input" placeholder="VOLV-B.ST" /></div>
           <div class="field"><label>Antal</label><input id="jQty" class="input" type="number" value="50" /></div>
           <div class="field"><label>Entry</label><input id="jEntry" class="input" type="number" step="0.1" value="250" /></div>
-          <div class="field"><label>Exit</label><input id="jExit" class="input" type="number" step="0.1" value="268" /></div>
+          <div class="field"><label>Exit (valfri)</label><input id="jExit" class="input" type="number" step="0.1" placeholder="Öppen om tom" /></div>
           <div class="field" style="flex:1;"><label>Anteckning</label><input id="jNote" class="input" placeholder="Anledning till affären..." /></div>
           <button id="addTradeBtn" class="btn btn-primary">+ Logga Affär</button>
         </div>
@@ -483,7 +503,7 @@
       </div>
     </section>
 
-    <div class="footer-note">Beyonde Trader Pro • Technical &amp; Fundamental Analysis • Zero Codes or Keys</div>
+    <div class="footer-note">Beyonde Trader Pro • Technical &amp; Fundamental Analysis • No API Keys or Login • For analysis &amp; education only, not financial advice.</div>
   </div>
 
   <script src="./engine.js"></script>
