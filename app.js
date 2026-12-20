@@ -1114,3 +1114,73 @@ function init() {
 }
 
 document.addEventListener('DOMContentLoaded', init);
+
+
+// --- Utökad Global Bevakningslista (obegränsat antal aktier, alla länder, ingen e-post) ---
+(function initGlobalWatchlistEnhancements() {
+  const emailRegex = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
+
+  // Rensa bort eventuell e-postadress som råkat hamna i sparad watchlist
+  if (typeof state !== 'undefined' && state && state.watchlist) {
+    let changed = false;
+    Object.keys(state.watchlist).forEach((k) => {
+      if (emailRegex.test(k)) {
+        delete state.watchlist[k];
+        changed = true;
+      }
+    });
+    if (changed && typeof persistState === 'function') {
+      persistState();
+    } else if (changed) {
+      localStorage.setItem('bt_watchlist', JSON.stringify(state.watchlist));
+    }
+  }
+
+  async function addTickerToGlobalWatchlist(rawSym) {
+    const sym = String(rawSym || '').trim().toUpperCase();
+    if (!sym || emailRegex.test(sym)) return;
+    if (typeof state === 'undefined' || !state.watchlist) return;
+
+    if (!state.watchlist[sym]) {
+      if (typeof Engine !== 'undefined' && typeof Engine.generateDemoData === 'function') {
+        state.watchlist[sym] = Engine.generateDemoData(sym);
+      } else {
+        state.watchlist[sym] = [];
+      }
+      localStorage.setItem('bt_watchlist', JSON.stringify(state.watchlist));
+      if (typeof renderWatchlistSub === 'function') renderWatchlistSub();
+      if (typeof renderAll === 'function') renderAll();
+    }
+  }
+
+  const addBtn = document.getElementById('wlAddBtn');
+  const addInput = document.getElementById('wlAddInput');
+  const countryQuick = document.getElementById('wlCountryQuick');
+
+  if (countryQuick && addInput) {
+    countryQuick.addEventListener('change', () => {
+      if (countryQuick.value) {
+        addInput.value = countryQuick.value;
+        addInput.focus();
+      }
+    });
+  }
+
+  if (addBtn && addInput) {
+    addBtn.addEventListener('click', () => {
+      if (addInput.value.trim()) {
+        addTickerToGlobalWatchlist(addInput.value);
+        addInput.value = '';
+        if (countryQuick) countryQuick.value = '';
+      }
+    });
+    addInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && addInput.value.trim()) {
+        e.preventDefault();
+        addTickerToGlobalWatchlist(addInput.value);
+        addInput.value = '';
+        if (countryQuick) countryQuick.value = '';
+      }
+    });
+  }
+})();
