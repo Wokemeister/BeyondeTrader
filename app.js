@@ -3,7 +3,7 @@
 const DEFAULT_SYMS = ['VOLV-B.ST', 'AAPL', 'NVDA', 'ERIC-B.ST'];
 
 const state = {
-  lang: localStorage.getItem('bt_lang') || 'en',
+  lang: 'en',
   chartMode: 'candles',
   showBB: true,
   showBtMarkers: true,
@@ -814,6 +814,8 @@ function renderAll() {
 }
 
 function init() {
+  state.lang = 'en';
+  try { localStorage.setItem('bt_lang', 'en'); } catch (e) {}
   refreshSymbolSelect();
   updateDataBadge();
   applyLanguageUI(true);
