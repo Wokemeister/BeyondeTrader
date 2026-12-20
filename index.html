@@ -467,7 +467,76 @@
       </div>
 
       <div class="card">
-        <div class="card-header"><div class="card-title">Fundamental Screener – Alla Aktier i Bevakningslistan</div></div>
+        <div class="card-header">
+          <div>
+            <div class="card-title">Fundamental Screener – Alla Aktier i Bevakningslistan</div>
+            <div style="font-size:0.82rem;color:var(--muted);">Lägg till eller ta bort obegränsat antal aktier från hela världen direkt i bevakningslistan.</div>
+          </div>
+          <span id="fundWlCountBadge" class="badge badge-buy">0 aktier</span>
+        </div>
+        <div class="form-row" style="margin-bottom:12px; padding-bottom:12px; border-bottom:1px dashed var(--border, #334155);">
+          <div class="field" style="flex:1; min-width:170px;">
+            <label>Lägg till aktie (ticker från valfritt land)</label>
+            <input id="fundWlTickerInput" class="input" placeholder="t.ex. VOLV-B.ST, AAPL, 7203.T, SAP.DE" />
+          </div>
+          <div class="field" style="min-width:230px;">
+            <label>Snabbval från världens börser</label>
+            <select id="fundWlCountrySelect" class="select">
+              <option value="">Välj aktie från land...</option>
+              <optgroup label="Sverige (SE - .ST)">
+                <option value="VOLV-B.ST">🇸🇪 Sverige – Volvo B (VOLV-B.ST)</option>
+                <option value="INVE-B.ST">🇸🇪 Sverige – Investor B (INVE-B.ST)</option>
+                <option value="ATCO-A.ST">🇸🇪 Sverige – Atlas Copco A (ATCO-A.ST)</option>
+                <option value="SAAB-B.ST">🇸🇪 Sverige – Saab B (SAAB-B.ST)</option>
+                <option value="ERIC-B.ST">🇸🇪 Sverige – Ericsson B (ERIC-B.ST)</option>
+                <option value="HM-B.ST">🇸🇪 Sverige – H&amp;M B (HM-B.ST)</option>
+              </optgroup>
+              <optgroup label="USA (US)">
+                <option value="AAPL">🇺🇸 USA – Apple (AAPL)</option>
+                <option value="MSFT">🇺🇸 USA – Microsoft (MSFT)</option>
+                <option value="NVDA">🇺🇸 USA – NVIDIA (NVDA)</option>
+                <option value="AMZN">🇺🇸 USA – Amazon (AMZN)</option>
+                <option value="GOOGL">🇺🇸 USA – Alphabet (GOOGL)</option>
+                <option value="TSLA">🇺🇸 USA – Tesla (TSLA)</option>
+              </optgroup>
+              <optgroup label="Norden (NO, DK, FI)">
+                <option value="EQNR.OL">🇳🇴 Norge – Equinor (EQNR.OL)</option>
+                <option value="DNB.OL">🇳🇴 Norge – DNB Bank (DNB.OL)</option>
+                <option value="NOVO-B.CO">🇩🇰 Danmark – Novo Nordisk (NOVO-B.CO)</option>
+                <option value="DSV.CO">🇩🇰 Danmark – DSV (DSV.CO)</option>
+                <option value="NESTE.HE">🇫🇮 Finland – Neste (NESTE.HE)</option>
+                <option value="KNEBV.HE">🇫🇮 Finland – KONE (KNEBV.HE)</option>
+              </optgroup>
+              <optgroup label="Europa (DE, NL, CH, GB, FR, ES, IT)">
+                <option value="SAP.DE">🇩🇪 Tyskland – SAP (SAP.DE)</option>
+                <option value="SIE.DE">🇩🇪 Tyskland – Siemens (SIE.DE)</option>
+                <option value="ASML.AS">🇳🇱 Nederländerna – ASML (ASML.AS)</option>
+                <option value="NESN.SW">🇨🇭 Schweiz – Nestlé (NESN.SW)</option>
+                <option value="NOVN.SW">🇨🇭 Schweiz – Novartis (NOVN.SW)</option>
+                <option value="AZN.L">🇬🇧 Storbritannien – AstraZeneca (AZN.L)</option>
+                <option value="HSBA.L">🇬🇧 Storbritannien – HSBC (HSBA.L)</option>
+                <option value="MC.PA">🇫🇷 Frankrike – LVMH (MC.PA)</option>
+                <option value="SAN.MC">🇪🇸 Spanien – Banco Santander (SAN.MC)</option>
+                <option value="ENEL.MI">🇮🇹 Italien – Enel (ENEL.MI)</option>
+              </optgroup>
+              <optgroup label="Asien, Oceanien &amp; Amerika (JP, KR, HK, IN, TW, CA, AU, BR)">
+                <option value="7203.T">🇯🇵 Japan – Toyota Motor (7203.T)</option>
+                <option value="6758.T">🇯🇵 Japan – Sony Group (6758.T)</option>
+                <option value="005930.KS">🇰🇷 Sydkorea – Samsung Electronics (005930.KS)</option>
+                <option value="0700.HK">🇭🇰 Hongkong – Tencent (0700.HK)</option>
+                <option value="RELIANCE.NS">🇮🇳 Indien – Reliance Industries (RELIANCE.NS)</option>
+                <option value="TSM">🇹🇼 Taiwan – TSMC (TSM)</option>
+                <option value="SHOP.TO">🇨🇦 Kanada – Shopify (SHOP.TO)</option>
+                <option value="BHP.AX">🇦🇺 Australien – BHP Group (BHP.AX)</option>
+                <option value="VALE">🇧🇷 Brasilien – Vale (VALE)</option>
+              </optgroup>
+            </select>
+          </div>
+          <div class="field">
+            <label>&nbsp;</label>
+            <button id="fundWlAddBtn" class="btn btn-primary" type="button">+ Lägg till i bevakningslistan</button>
+          </div>
+        </div>
         <div class="table-wrap">
           <table>
             <thead>

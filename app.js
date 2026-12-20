@@ -519,7 +519,10 @@ function renderFundamental() {
       <td>${item.divYield.toFixed(1)}%</td>
       <td><span class="badge ${item.sc >= 70 ? 'badge-buy' : item.sc >= 45 ? 'badge-hold' : 'badge-sell'}">${item.sc}/100</span></td>
       <td><span class="badge ${item.glennScore >= 70 ? 'badge-buy' : item.glennScore >= 45 ? 'badge-hold' : 'badge-sell'}">${item.glennScore}/100</span></td>
-      <td><button class="btn btn-sm" onclick="selectSymbolFund('${item.sym}')">Välj</button></td>
+      <td style="display:flex;gap:6px;justify-content:flex-end;">
+        <button class="btn btn-sm" onclick="selectSymbolFund('${item.sym}')">Välj</button>
+        ${rowsAll.length > 1 ? `<button class="btn btn-sm btn-danger" onclick="removeSymbol('${item.sym}')" title="Ta bort ${item.sym}">✕</button>` : ''}
+      </td>
     </tr>
   `).join('');
 }
@@ -1116,51 +1119,75 @@ function init() {
 document.addEventListener('DOMContentLoaded', init);
 
 
-// --- Utökad Global Bevakningslista (obegränsat antal aktier, alla länder, ingen e-post) ---
-(function initGlobalWatchlistEnhancements() {
+
+
+// --- Utökad Global Bevakningslista i Fundamental Screener (obegränsat antal aktier, alla länder, ingen e-post) ---
+(function initFundWatchlistEnhancements() {
   const emailRegex = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
 
-  // Rensa bort eventuell e-postadress som råkat hamna i sparad watchlist
-  if (typeof state !== 'undefined' && state && state.watchlist) {
+  function purgeEmailsIfAny() {
+    if (typeof state === 'undefined' || !state) return;
     let changed = false;
-    Object.keys(state.watchlist).forEach((k) => {
-      if (emailRegex.test(k)) {
-        delete state.watchlist[k];
-        changed = true;
+    ['watchlist', 'fundamentals'].forEach((bucket) => {
+      if (state[bucket]) {
+        Object.keys(state[bucket]).forEach((k) => {
+          if (emailRegex.test(k)) {
+            delete state[bucket][k];
+            changed = true;
+          }
+        });
       }
     });
-    if (changed && typeof persistState === 'function') {
-      persistState();
-    } else if (changed) {
-      localStorage.setItem('bt_watchlist', JSON.stringify(state.watchlist));
-    }
+    if (changed && typeof saveStorage === 'function') saveStorage();
   }
 
-  async function addTickerToGlobalWatchlist(rawSym) {
-    const sym = String(rawSym || '').trim().toUpperCase();
-    if (!sym || emailRegex.test(sym)) return;
+  function updateFundCountBadge() {
+    const badge = document.getElementById('fundWlCountBadge');
+    if (!badge || typeof state === 'undefined' || !state.watchlist) return;
+    const count = Object.keys(state.watchlist).length;
+    badge.textContent = `${count} ${count === 1 ? 'aktie' : 'aktier'}`;
+  }
+
+  function addStockToWatchlist(rawSym) {
+    const cleaned = String(rawSym || '').trim();
+    if (!cleaned || emailRegex.test(cleaned)) return;
     if (typeof state === 'undefined' || !state.watchlist) return;
 
+    const sym = (typeof Engine !== 'undefined' && typeof Engine.resolveTickerQuery === 'function')
+      ? Engine.resolveTickerQuery(cleaned)
+      : cleaned.toUpperCase();
+
     if (!state.watchlist[sym]) {
-      if (typeof Engine !== 'undefined' && typeof Engine.generateDemoData === 'function') {
-        state.watchlist[sym] = Engine.generateDemoData(sym);
-      } else {
-        state.watchlist[sym] = [];
+      const rows = (typeof Engine !== 'undefined' && typeof Engine.generateDemoData === 'function')
+        ? Engine.generateDemoData(sym)
+        : [];
+      state.watchlist[sym] = rows;
+      const lastP = rows.length ? rows[rows.length - 1].close : 100;
+      if (typeof Engine !== 'undefined' && typeof Engine.generateDefaultFundamentals === 'function') {
+        const baseF = Engine.generateDefaultFundamentals(sym, lastP);
+        state.fundamentals[sym] = (typeof Engine.enrichFundamentalsWithModels === 'function')
+          ? Engine.enrichFundamentalsWithModels(sym, baseF, lastP, rows)
+          : baseF;
       }
-      localStorage.setItem('bt_watchlist', JSON.stringify(state.watchlist));
-      if (typeof renderWatchlistSub === 'function') renderWatchlistSub();
-      if (typeof renderAll === 'function') renderAll();
+      if (typeof saveStorage === 'function') saveStorage();
+      if (typeof refreshSymbolSelect === 'function') refreshSymbolSelect();
+      if (typeof setStatus === 'function') setStatus(`Lade till ${sym} i bevakningslistan.`);
     }
+    if (typeof renderFundamental === 'function') renderFundamental();
+    if (typeof renderWatchlistSub === 'function') renderWatchlistSub();
+    updateFundCountBadge();
   }
 
-  const addBtn = document.getElementById('wlAddBtn');
-  const addInput = document.getElementById('wlAddInput');
-  const countryQuick = document.getElementById('wlCountryQuick');
+  purgeEmailsIfAny();
 
-  if (countryQuick && addInput) {
-    countryQuick.addEventListener('change', () => {
-      if (countryQuick.value) {
-        addInput.value = countryQuick.value;
+  const addBtn = document.getElementById('fundWlAddBtn');
+  const addInput = document.getElementById('fundWlTickerInput');
+  const countrySelect = document.getElementById('fundWlCountrySelect');
+
+  if (countrySelect && addInput) {
+    countrySelect.addEventListener('change', () => {
+      if (countrySelect.value) {
+        addInput.value = countrySelect.value;
         addInput.focus();
       }
     });
@@ -1168,19 +1195,37 @@ document.addEventListener('DOMContentLoaded', init);
 
   if (addBtn && addInput) {
     addBtn.addEventListener('click', () => {
-      if (addInput.value.trim()) {
-        addTickerToGlobalWatchlist(addInput.value);
+      const chosen = addInput.value.trim() || (countrySelect ? countrySelect.value : '');
+      if (chosen) {
+        addStockToWatchlist(chosen);
         addInput.value = '';
-        if (countryQuick) countryQuick.value = '';
+        if (countrySelect) countrySelect.value = '';
       }
     });
     addInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && addInput.value.trim()) {
+      if (e.key === 'Enter') {
         e.preventDefault();
-        addTickerToGlobalWatchlist(addInput.value);
-        addInput.value = '';
-        if (countryQuick) countryQuick.value = '';
+        const chosen = addInput.value.trim() || (countrySelect ? countrySelect.value : '');
+        if (chosen) {
+          addStockToWatchlist(chosen);
+          addInput.value = '';
+          if (countrySelect) countrySelect.value = '';
+        }
       }
     });
+  }
+
+  const prevRenderAll = typeof window.renderAll === 'function' ? window.renderAll : null;
+  if (prevRenderAll) {
+    window.renderAll = function wrappedRenderAll() {
+      prevRenderAll();
+      updateFundCountBadge();
+    };
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', updateFundCountBadge);
+  } else {
+    updateFundCountBadge();
   }
 })();
