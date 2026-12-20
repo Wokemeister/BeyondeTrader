@@ -1,513 +1,822 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="sv">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Beyonde Trader Pro – Teknisk &amp; Fundamental Analys</title>
-  <meta name="theme-color" content="#00e5a0" />
-  <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/jpeg" href="./Beyondetrader_2.jpg" />
-  <link rel="stylesheet" href="./style.css" />
+  <title>Global Bevakningslista — Aktier från hela världen</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #0f172a;
+      --primary-hover: #1e293b;
+      --accent: #0284c7;
+      --accent-soft: #e0f2fe;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --success: #16a34a;
+      --success-soft: #dcfce7;
+      --radius: 12px;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 24px 20px 64px;
+      flex: 1;
+    }
+
+    header {
+      margin-bottom: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    header h1 {
+      font-size: 1.65rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+      font-size: 0.85rem;
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+
+    .card-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+
+    /* Lägg till-formulär */
+    .add-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      color: var(--text);
+      background: #fff;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      padding: 10px 16px;
+      transition: background-color 0.15s, transform 0.05s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    button:active {
+      transform: scale(0.99);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      height: 40px;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: #f1f5f9;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: #e2e8f0;
+    }
+
+    .btn-danger-soft {
+      background: var(--danger-soft);
+      color: var(--danger);
+      padding: 6px 10px;
+      font-size: 0.82rem;
+    }
+
+    .btn-danger-soft:hover {
+      background: #fecaca;
+    }
+
+    .quick-presets {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .quick-presets span {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+
+    .preset-chip {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+
+    .preset-chip:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    /* Filter & Verktygsrad */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .toolbar-left {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      flex: 1;
+      min-width: 240px;
+    }
+
+    .toolbar-left input,
+    .toolbar-left select {
+      max-width: 240px;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Tabell */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    th {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 12px;
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.92rem;
+      vertical-align: middle;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:hover td {
+      background: #f8fafc;
+    }
+
+    .ticker-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-weight: 700;
+      background: #f1f5f9;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+    }
+
+    .country-tag {
+      display: inline-block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--muted);
+    }
+
+    /* Sektion längst ner på sidan */
+    footer.bottom-watchlist-section {
+      background: var(--card);
+      border-top: 2px solid var(--border);
+      padding: 28px 20px 36px;
+      margin-top: auto;
+    }
+
+    .bottom-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+    }
+
+    .bottom-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .bottom-header h2 {
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+
+    .bottom-header p {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .bottom-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .stock-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 0.88rem;
+    }
+
+    .stock-chip strong {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .chip-remove {
+      background: transparent;
+      color: var(--muted);
+      padding: 0 4px;
+      font-size: 1rem;
+      line-height: 1;
+      border-radius: 999px;
+    }
+
+    .chip-remove:hover {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .bottom-quick-add {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .bottom-quick-add input {
+      max-width: 210px;
+    }
+
+    .bottom-quick-add select {
+      max-width: 230px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--primary);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.2);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 99;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
 </head>
 <body>
-  <div class="bg-layer" aria-hidden="true"></div>
-  <div class="bg-scrim" aria-hidden="true"></div>
-
-  <div class="app-shell">
-    <div id="swUpdateBar" class="status-bar" style="display:none; justify-content:space-between; align-items:center; border-color:rgba(0,229,160,0.5);">
-      <span>Ny version av Beyonde Trader Pro är installerad.</span>
-      <button id="reloadSwBtn" class="btn btn-sm btn-primary">Ladda om nu</button>
-    </div>
-
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-dot"></div>
-        <h1>Beyonde Trader</h1>
-        <span>PRO</span>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Global Bevakningslista</h1>
+        <p>Lägg till och ta bort obegränsat antal aktier från länder över hela världen (sparas automatiskt i webbläsaren).</p>
       </div>
-      <div class="topbar-controls">
-        <select id="symbolSelect" class="select"></select>
-        <input id="tickerInput" class="input" type="text" list="tickerSuggestions" placeholder="Search stock / ticker (e.g. AAPL, VOLV-B.ST)" style="min-width:210px;" />
-        <datalist id="tickerSuggestions">
-          <option value="AAPL">Apple Inc. (AAPL)</option>
-          <option value="MSFT">Microsoft (MSFT)</option>
-          <option value="NVDA">NVIDIA (NVDA)</option>
-          <option value="TSLA">Tesla (TSLA)</option>
-          <option value="AMZN">Amazon (AMZN)</option>
-          <option value="GOOGL">Alphabet (GOOGL)</option>
-          <option value="VOLV-B.ST">Volvo B (VOLV-B.ST)</option>
-          <option value="ERIC-B.ST">Ericsson B (ERIC-B.ST)</option>
-          <option value="HM-B.ST">H&amp;M B (HM-B.ST)</option>
-          <option value="ATCO-A.ST">Atlas Copco A (ATCO-A.ST)</option>
-          <option value="INVE-B.ST">Investor B (INVE-B.ST)</option>
-          <option value="SAAB-B.ST">Saab B (SAAB-B.ST)</option>
-        </datalist>
-        <button id="autoFetchBtn" class="btn btn-auto">⚡ Search &amp; Fetch All Data</button>
-        <label class="btn file-label">
-          <span>CSV In</span>
-          <input id="csvInput" type="file" accept=".csv" />
-        </label>
-        <button id="exportCsvBtn" class="btn">CSV Out</button>
-        <button id="langToggleBtn" class="btn">🌐 SV</button>
-      </div>
+      <div class="badge" id="countBadge">0 bevakade aktier</div>
     </header>
 
-    <div class="status-bar">
-      <span id="statusText">Enter a stock or ticker and click "⚡ Search &amp; Fetch All Data" – no keys or login required.</span>
-      <span id="dataSourceBadge" class="badge badge-sim">VOLV-B.ST • Starter Data</span>
-    </div>
-
-    <nav class="tabs">
-      <button class="tab-btn active" data-tab="technical">📈 Technical Analysis</button>
-      <button class="tab-btn tab-fund" data-tab="fundamental">📊 Fundamental Analysis</button>
-      <button class="tab-btn" data-tab="tools">🧰 Journal, Risk &amp; Backup</button>
-    </nav>
-
-    <!-- 1. TEKNISK ANALYS -->
-    <section id="tab-technical" class="tab-panel active">
-      <div class="subtabs">
-        <button class="subtab-btn active" data-group="tech" data-sub="tech-chart">Chart &amp; Indicators</button>
-        <button class="subtab-btn" data-group="tech" data-sub="tech-watchlist">Watchlist, Alerts &amp; Correlation</button>
-        <button class="subtab-btn" data-group="tech" data-sub="tech-backtest">Backtest A/B, OOS &amp; Heatmap</button>
-        <button class="subtab-btn" data-group="tech" data-sub="tech-compare">1-on-1 &amp; Dividends</button>
-      </div>
-
-      <div id="tech-chart" class="subpanel active" data-group="tech">
-        <div class="grid-6">
-          <div class="kpi"><div class="kpi-label">Last Price</div><div id="kpiPrice" class="kpi-value">–</div></div>
-          <div class="kpi"><div class="kpi-label">Daily Change</div><div id="kpiChange" class="kpi-value">–</div></div>
-          <div class="kpi"><div class="kpi-label">RSI (14)</div><div id="kpiRsi" class="kpi-value">–</div></div>
-          <div class="kpi"><div class="kpi-label">Trend vs SMA200</div><div id="kpiTrend" class="kpi-value">–</div></div>
-          <div class="kpi"><div class="kpi-label">ATR (14)</div><div id="kpiAtr" class="kpi-value warn">–</div></div>
-          <div class="kpi"><div class="kpi-label">Bollinger (20,2)</div><div id="kpiBb" class="kpi-value" style="font-size:0.95rem;">–</div></div>
+    <!-- Lägg till aktie -->
+    <section class="card" aria-label="Lägg till aktie">
+      <div class="card-title">Lägg till aktie i bevakningslistan</div>
+      <form id="addStockForm" class="add-grid">
+        <div class="field">
+          <label for="tickerInput">Ticker / Kortnamn *</label>
+          <input id="tickerInput" type="text" placeholder="t.ex. VOLV-B.ST, AAPL, 7203.T" required />
         </div>
-
-        <div class="card">
-          <div class="card-header"><div class="card-title">Volym, VWAP &amp; Stöd/Motstånd (Uppdateras automatiskt)</div></div>
-          <div class="grid-6" style="margin-bottom:0;">
-            <div class="kpi"><div class="kpi-label">VWAP (60d)</div><div id="kpiVwap" class="kpi-value info">–</div></div>
-            <div class="kpi"><div class="kpi-label">Relativ Volym (RVOL)</div><div id="kpiRvol" class="kpi-value">–</div></div>
-            <div class="kpi"><div class="kpi-label">OBV (Kumulativ)</div><div id="kpiObv" class="kpi-value" style="font-size:0.95rem;">–</div></div>
-            <div class="kpi"><div class="kpi-label">Stöd (20d)</div><div id="kpiSupport" class="kpi-value pos">–</div></div>
-            <div class="kpi"><div class="kpi-label">Motstånd (20d)</div><div id="kpiResist" class="kpi-value neg">–</div></div>
-            <div class="kpi"><div class="kpi-label">52v Intervall</div><div id="kpi52w" class="kpi-value" style="font-size:0.9rem;">–</div></div>
-          </div>
+        <div class="field">
+          <label for="nameInput">Bolagsnamn</label>
+          <input id="nameInput" type="text" placeholder="t.ex. Volvo B, Apple, Toyota" />
         </div>
-
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">Technical Price Chart (SMA20, Bollinger Bands &amp; Buy/Sell Markers)</div>
-            <div style="display:flex; flex-wrap:wrap; gap:8px;">
-              <button id="btnLine" class="btn btn-sm">Line</button>
-              <button id="btnCandles" class="btn btn-sm btn-primary">Candlesticks + Volume</button>
-              <button id="btnBB" class="btn btn-sm">Bollinger Bands</button>
-              <button id="btnMarkers" class="btn btn-sm">Signalmarkörer</button>
-            </div>
-          </div>
-          <div class="chart-wrap">
-            <canvas id="priceCanvas"></canvas>
-          </div>
+        <div class="field">
+          <label for="countrySelect">Land / Region</label>
+          <select id="countrySelect">
+            <option value="Sverige (SE)">Sverige (SE)</option>
+            <option value="USA (US)">USA (US)</option>
+            <option value="Norge (NO)">Norge (NO)</option>
+            <option value="Danmark (DK)">Danmark (DK)</option>
+            <option value="Finland (FI)">Finland (FI)</option>
+            <option value="Tyskland (DE)">Tyskland (DE)</option>
+            <option value="Storbritannien (GB)">Storbritannien (GB)</option>
+            <option value="Frankrike (FR)">Frankrike (FR)</option>
+            <option value="Schweiz (CH)">Schweiz (CH)</option>
+            <option value="Nederländerna (NL)">Nederländerna (NL)</option>
+            <option value="Spanien (ES)">Spanien (ES)</option>
+            <option value="Italien (IT)">Italien (IT)</option>
+            <option value="Japan (JP)">Japan (JP)</option>
+            <option value="Sydkorea (KR)">Sydkorea (KR)</option>
+            <option value="Kina / Hongkong (CN/HK)">Kina / Hongkong (CN/HK)</option>
+            <option value="Indien (IN)">Indien (IN)</option>
+            <option value="Taiwan (TW)">Taiwan (TW)</option>
+            <option value="Kanada (CA)">Kanada (CA)</option>
+            <option value="Australien (AU)">Australien (AU)</option>
+            <option value="Brasilien (BR)">Brasilien (BR)</option>
+            <option value="Annat land / Globalt">Annat land / Globalt</option>
+          </select>
         </div>
-      </div>
-
-      <div id="tech-watchlist" class="subpanel" data-group="tech">
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">Bevakningslista – Tekniska Signaler &amp; Larm</div>
-            <button id="resetWatchlistBtn" class="btn btn-sm">Återställ standardlista</button>
-          </div>
-          <div class="form-row">
-            <div class="field"><label>Sök ticker</label><input id="wlSearch" class="input" placeholder="t.ex. AAPL" /></div>
-            <div class="field">
-              <label>Signalfilter</label>
-              <select id="wlSigFilter" class="select">
-                <option value="ALL">Alla</option>
-                <option value="BUY">BUY</option>
-                <option value="SELL">SELL</option>
-                <option value="HOLD">HOLD</option>
-              </select>
-            </div>
-            <label style="display:flex; align-items:center; gap:6px; font-size:0.84rem; padding-bottom:8px;">
-              <input id="alertEnabled" type="checkbox" /> Aktivera Larm
-            </label>
-            <div class="field">
-              <label>Larmvillkor</label>
-              <select id="alertType" class="select">
-                <option value="rsi_lt">RSI &lt; värde</option>
-                <option value="rsi_gt">RSI &gt; värde</option>
-                <option value="above_sma200">Pris &gt; SMA200</option>
-                <option value="below_sma200">Pris &lt; SMA200</option>
-              </select>
-            </div>
-            <div class="field"><label>Tröskelvärde</label><input id="alertVal" class="input" type="number" value="35" /></div>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr><th>Ticker</th><th>Pris</th><th>Dag %</th><th>RSI (14)</th><th>SMA200</th><th>Signal</th><th></th></tr>
-              </thead>
-              <tbody id="watchlistBody"></tbody>
-            </table>
-          </div>
+        <div class="field">
+          <label for="noteInput">Anteckning / Riktkurs (valfritt)</label>
+          <input id="noteInput" type="text" placeholder="t.ex. Utdelning, bevaka dipp" />
         </div>
-
-        <div class="card">
-          <div class="card-header"><div class="card-title">Korrelationsmatris (120 dagar)</div></div>
-          <div class="table-wrap"><table id="corrTable"></table></div>
+        <div class="field">
+          <button type="submit" class="btn-primary">+ Lägg till</button>
         </div>
-      </div>
+      </form>
 
-      <div id="tech-backtest" class="subpanel" data-group="tech">
-        <div class="card">
-          <div class="card-header"><div class="card-title">Strategijämförelse (Strategi A vs Strategi B)</div></div>
-          <div class="form-row">
-            <div class="field">
-              <label>Strategi A</label>
-              <select id="stratA" class="select">
-                <option value="sma_cross">SMA 20/50 Cross</option>
-                <option value="rsi_mean">RSI Mean Reversion</option>
-                <option value="macd_trend">MACD Trend</option>
-                <option value="custom">Custom Builder</option>
-                <option value="buy_hold">Buy &amp; Hold</option>
-              </select>
-            </div>
-            <div class="field">
-              <label>Strategi B</label>
-              <select id="stratB" class="select">
-                <option value="buy_hold">Buy &amp; Hold</option>
-                <option value="sma_cross">SMA 20/50 Cross</option>
-                <option value="rsi_mean">RSI Mean Reversion</option>
-                <option value="macd_trend">MACD Trend</option>
-              </select>
-            </div>
-            <div class="field"><label>Startkapital (kr)</label><input id="btCapital" class="input" type="number" value="100000" /></div>
-            <div class="field">
-              <label>Period / Walk-Forward</label>
-              <select id="btSplit" class="select">
-                <option value="1.0">100% (Full historik)</option>
-                <option value="0.7">70% (Träningsperiod)</option>
-                <option value="0.5">50% (Halv period)</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="field"><label>Courtage (%)</label><input id="btFee" class="input" type="number" step="0.05" min="0" value="0.1" /></div>
-            <div class="field"><label>Slippage (%)</label><input id="btSlip" class="input" type="number" step="0.05" min="0" value="0.05" /></div>
-            <div class="field"><label>Stop-loss (%)</label><input id="btSl" class="input" type="number" step="0.5" min="0" value="0" /></div>
-            <div class="field"><label>Take-profit (%)</label><input id="btTp" class="input" type="number" step="0.5" min="0" value="0" /></div>
-          </div>
-
-          <div class="card" style="background:rgba(6,11,22,0.68); padding:12px; margin-bottom:12px;">
-            <div class="card-title" style="font-size:0.88rem; margin-bottom:8px;">Custom Strategy Builder (utan kod)</div>
-            <div class="form-row" style="margin-bottom:0;">
-              <div class="field">
-                <label>Entréregel</label>
-                <select id="cEntryMode" class="select">
-                  <option value="rsi">RSI &lt; värde</option>
-                  <option value="macd">MACD korsar upp</option>
-                  <option value="ema_cross">EMA 12/26 korsar upp</option>
-                </select>
-              </div>
-              <div class="field"><label>Köp om RSI &lt;</label><input id="cRsiBuy" class="input" type="number" value="35" /></div>
-              <div class="field"><label>Sälj om RSI &gt;</label><input id="cRsiSell" class="input" type="number" value="68" /></div>
-              <div class="field"><label>SMA-filter</label><input id="cSma" class="input" type="number" value="200" /></div>
-              <label style="display:flex; align-items:center; gap:6px; font-size:0.84rem; padding-bottom:8px;">
-                <input id="cUseSma" type="checkbox" checked /> Kräv Pris &gt; SMA
-              </label>
-            </div>
-          </div>
-
-          <div class="grid-4">
-            <div class="kpi"><div class="kpi-label">Avkastning A</div><div id="btRetA" class="kpi-value">–</div></div>
-            <div class="kpi"><div class="kpi-label">Max Drawdown A</div><div id="btDdA" class="kpi-value neg">–</div></div>
-            <div class="kpi"><div class="kpi-label">Win Rate A</div><div id="btWinA" class="kpi-value">–</div></div>
-            <div class="kpi"><div class="kpi-label">Avkastning B</div><div id="btRetB" class="kpi-value">–</div></div>
-          </div>
-
-          <div class="grid-6">
-            <div class="kpi"><div class="kpi-label">Sharpe Ratio</div><div id="mSharpe" class="kpi-value">–</div></div>
-            <div class="kpi"><div class="kpi-label">Sortino Ratio</div><div id="mSortino" class="kpi-value">–</div></div>
-            <div class="kpi"><div class="kpi-label">Calmar Ratio</div><div id="mCalmar" class="kpi-value">–</div></div>
-            <div class="kpi"><div class="kpi-label">Max Svit (W/L)</div><div id="mStreak" class="kpi-value" style="font-size:1.05rem;">–</div></div>
-            <div class="kpi"><div class="kpi-label">Snitt R-multipel</div><div id="mAvgR" class="kpi-value">–</div></div>
-            <div class="kpi"><div class="kpi-label">Antal Affärer</div><div id="mTrades" class="kpi-value">–</div></div>
-          </div>
-
-          <div class="grid-2">
-            <div class="chart-wrap sm"><canvas id="equityCanvas"></canvas></div>
-            <div class="chart-wrap sm"><canvas id="ddCanvas"></canvas></div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header"><div class="card-title">Månatlig Avkastnings-heatmap (Strategi A)</div></div>
-          <div class="table-wrap"><table id="heatmapTable" class="heatmap-table"></table></div>
-        </div>
-      </div>
-
-      <div id="tech-compare" class="subpanel" data-group="tech">
-        <div class="grid-2">
-          <div class="card" style="margin-bottom:0;">
-            <div class="card-header"><div class="card-title">1-mot-1 Aktiejämförelse (Aktiv vs Jämförelseaktie)</div></div>
-            <div class="form-row">
-              <div class="field">
-                <label>Jämför med aktie</label>
-                <input id="cmpSymbolInput" class="input" type="text" value="AAPL" placeholder="t.ex. AAPL, VOLV-B.ST, NVDA" />
-              </div>
-              <button id="runCompareBtn" class="btn btn-primary">⚖️ Jämför Nu</button>
-            </div>
-            <div class="grid-2" style="margin-bottom:10px;">
-              <div class="kpi"><div class="kpi-label">Aktiv Aktie (1 år %)</div><div id="cmpPerfA" class="kpi-value">–</div></div>
-              <div class="kpi"><div class="kpi-label">Jämförelseaktie (1 år %)</div><div id="cmpPerfB" class="kpi-value info">–</div></div>
-            </div>
-            <div class="chart-wrap sm" style="height:210px;"><canvas id="compareCanvas"></canvas></div>
-          </div>
-
-          <div class="card" style="margin-bottom:0;">
-            <div class="card-header"><div class="card-title">Utdelnings- &amp; DRIP-kalkylator (10 år)</div></div>
-            <div class="form-row">
-              <div class="field"><label>Startbelopp (kr)</label><input id="divCapital" class="input" type="number" value="100000" /></div>
-              <div class="field"><label>Direktavkastning %</label><input id="divYieldIn" class="input" type="number" step="0.1" value="4.5" /></div>
-              <div class="field"><label>Tillväxt %/år</label><input id="divGrowthIn" class="input" type="number" step="0.5" value="6.0" /></div>
-              <label style="display:flex; align-items:center; gap:6px; font-size:0.84rem; padding-bottom:8px;">
-                <input id="divDrip" type="checkbox" checked /> Återinvestera (DRIP)
-              </label>
-            </div>
-            <div class="grid-2" style="margin-bottom:10px;">
-              <div class="kpi"><div class="kpi-label">Utdelning År 1</div><div id="divYear1" class="kpi-value pos">–</div></div>
-              <div class="kpi"><div class="kpi-label">Utdelning År 10</div><div id="divYear10" class="kpi-value info">–</div></div>
-            </div>
-            <div class="chart-wrap sm" style="height:210px;"><canvas id="divCanvas"></canvas></div>
-          </div>
-        </div>
-
-        <div class="card" style="margin-top:16px;">
-          <div class="card-header"><div class="card-title">1-mot-1 Nyckeltalstabell</div></div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr><th>Mått</th><th id="cmpHeadA">Aktiv</th><th id="cmpHeadB">Jämförelse</th></tr>
-              </thead>
-              <tbody id="cmpTableBody"></tbody>
-            </table>
-          </div>
-        </div>
+      <div class="quick-presets">
+        <span>Snabbval från olika länder:</span>
+        <button type="button" class="preset-chip" data-ticker="VOLV-B.ST" data-name="Volvo B" data-country="Sverige (SE)">+ Volvo B (SE)</button>
+        <button type="button" class="preset-chip" data-ticker="AAPL" data-name="Apple Inc." data-country="USA (US)">+ Apple (US)</button>
+        <button type="button" class="preset-chip" data-ticker="NOVO-B.CO" data-name="Novo Nordisk" data-country="Danmark (DK)">+ Novo Nordisk (DK)</button>
+        <button type="button" class="preset-chip" data-ticker="EQNR.OL" data-name="Equinor" data-country="Norge (NO)">+ Equinor (NO)</button>
+        <button type="button" class="preset-chip" data-ticker="SAP.DE" data-name="SAP SE" data-country="Tyskland (DE)">+ SAP (DE)</button>
+        <button type="button" class="preset-chip" data-ticker="7203.T" data-name="Toyota Motor" data-country="Japan (JP)">+ Toyota (JP)</button>
+        <button type="button" class="preset-chip" data-ticker="NESN.SW" data-name="Nestlé" data-country="Schweiz (CH)">+ Nestlé (CH)</button>
+        <button type="button" class="preset-chip" data-ticker="SHOP.TO" data-name="Shopify" data-country="Kanada (CA)">+ Shopify (CA)</button>
       </div>
     </section>
 
-    <!-- 2. FUNDAMENTAL ANALYS -->
-    <section id="tab-fundamental" class="tab-panel">
-      <div class="card" style="border-color:rgba(0,229,160,0.45);">
-        <div class="card-header">
-          <div class="card-title">Glenn Sandström Score (Medelvärde av samtliga analyser)</div>
-          <div id="glennScoreBadge" class="kpi-value pos" style="font-size:1.35rem;">– / 100</div>
+    <!-- Bevakningslista tabell -->
+    <section class="card" aria-label="Bevakningslista">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <input id="searchInput" type="search" placeholder="Sök ticker, bolag eller anteckning..." />
+          <select id="filterCountry">
+            <option value="ALL">Alla länder</option>
+          </select>
         </div>
-        <div id="glennScoreMeta" style="font-size:0.84rem;color:var(--muted);">Uppdateras automatiskt när data hämtas med Search &amp; Fetch All Data.</div>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title">Lägg in &amp; Analysera Aktie (Fundamental + Graham + F-Score)</div>
-        </div>
-        <div class="form-row">
-          <div class="field"><label>Ticker</label><input id="qaTicker" class="input" placeholder="t.ex. AZN.ST eller MSFT" /></div>
-          <div class="field"><label>Bolagsnamn</label><input id="qaName" class="input" placeholder="Valfritt namn" /></div>
-          <div class="field"><label>Sektor</label><input id="qaSector" class="input" placeholder="t.ex. Hälsovård" /></div>
-          <div class="field"><label>Kurs</label><input id="qaPrice" class="input" type="number" step="0.01" placeholder="t.ex. 1450" /></div>
-          <div class="field"><label>EPS (vinst/aktie)</label><input id="qaEps" class="input" type="number" step="0.01" placeholder="t.ex. 65" /></div>
-          <div class="field"><label>BVPS (eget kap/aktie)</label><input id="qaBvps" class="input" type="number" step="0.01" placeholder="t.ex. 320" /></div>
-          <button id="qaAddAnalyzeBtn" class="btn btn-primary">+ Lägg in &amp; Analysera</button>
+        <div class="toolbar-actions">
+          <button type="button" class="btn-secondary" id="exportJsonBtn">Exportera JSON</button>
+          <button type="button" class="btn-danger-soft" id="clearAllBtn">Rensa alla</button>
         </div>
       </div>
 
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-header"><div class="card-title">Graham Number (Benjamin Graham)</div></div>
-          <div class="grid-3" style="margin-bottom:10px;">
-            <div class="kpi"><div class="kpi-label">EPS</div><input id="grahamEps" class="input" type="number" step="0.01" style="margin-top:4px;width:100%;" /></div>
-            <div class="kpi"><div class="kpi-label">BVPS (Bokfört värde/aktie)</div><input id="grahamBvps" class="input" type="number" step="0.01" style="margin-top:4px;width:100%;" /></div>
-            <div class="kpi"><div class="kpi-label">Graham Number</div><div id="grahamValue" class="kpi-value pos">–</div></div>
-          </div>
-          <p id="grahamStatus" class="muted-note" style="font-size:0.84rem;color:var(--muted);">Formel: √(22,5 × EPS × BVPS)</p>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">Piotroski F-Score (0–9)</div>
-            <div id="fscoreBadge" class="kpi-value info" style="font-size:1.15rem;">– / 9</div>
-          </div>
-          <div id="fscoreChecks" class="grid-3" style="margin-bottom:6px;gap:6px;"></div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title">Multiplar, Utdelningsandel &amp; Kassaflödeskvalitet</div>
-          <div id="philAvgBadge" class="kpi-value pos" style="font-size:1rem;">Snitt filosofi: –/100</div>
-        </div>
-        <div class="grid-4" style="margin-bottom:0;">
-          <div class="kpi"><div class="kpi-label">Est. EV / EBITDA</div><div id="fEvEbitda" class="kpi-value info">–</div></div>
-          <div class="kpi"><div class="kpi-label">Utdelningsandel (Payout)</div><div id="fPayout" class="kpi-value">–</div></div>
-          <div class="kpi"><div class="kpi-label">FCF / Vinstkonvertering</div><div id="fFcfConv" class="kpi-value pos">–</div></div>
-          <div class="kpi"><div class="kpi-label">FCF Yield</div><div id="fFcfYield" class="kpi-value">–</div></div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title">Alla Investeringsfilosofier (Graham, Piotroski, Buffett, Greenblatt, Lynch, Utdelning, FCF &amp; Trend)</div>
-          <div id="glennPhilAvgBadge" class="kpi-value pos" style="font-size:1rem;">Glenn Sandström Score: – / 100</div>
-        </div>
-        <div class="kpi" style="margin-bottom:12px;border-color:rgba(0,229,160,0.45);">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-            <div>
-              <div class="kpi-label">Glenn Sandström Score (Medelvärde av samtliga fundamentalanalyser)</div>
-              <div id="glennPhilAvgSub" style="font-size:0.82rem;color:var(--muted);margin-top:2px;">Medelvärde av alla filosofier, Piotroski F-Score &amp; fundamentalpoäng.</div>
-            </div>
-            <div id="glennPhilAvgValue" class="kpi-value pos" style="font-size:1.25rem;">– / 100</div>
-          </div>
-        </div>
-        <div id="philosophiesGrid" class="grid-3" style="margin-bottom:0;"></div>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title" id="fundCompanyHeader">Bolagsöversikt &amp; Nyckeltal</div>
-        </div>
-        <div class="grid-6">
-          <div class="kpi"><div class="kpi-label">P/E-tal</div><div id="fPe" class="kpi-value">–</div></div>
-          <div class="kpi"><div class="kpi-label">P/B-tal</div><div id="fPb" class="kpi-value">–</div></div>
-          <div class="kpi"><div class="kpi-label">ROE</div><div id="fRoe" class="kpi-value pos">–</div></div>
-          <div class="kpi"><div class="kpi-label">ROIC</div><div id="fRoic" class="kpi-value info">–</div></div>
-          <div class="kpi"><div class="kpi-label">Skuld / Eget Kap.</div><div id="fDe" class="kpi-value">–</div></div>
-          <div class="kpi"><div class="kpi-label">Fundamentalpoäng</div><div id="fScore" class="kpi-value">–</div></div>
-        </div>
-        <div class="kpi" style="display:inline-block; padding:8px 14px;">
-          <span class="kpi-label" style="margin-right:8px;">Direktavkastning:</span>
-          <strong id="fDiv" class="pos">–</strong>
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-header"><div class="card-title">DCF Värderingsmodell (Motiverat Värde)</div></div>
-          <div class="form-row">
-            <div class="field"><label>Vinst / Aktie (EPS)</label><input id="dcfEps" class="input" type="number" step="0.1" value="10" /></div>
-            <div class="field"><label>Tillväxt % (5 år)</label><input id="dcfGrowth" class="input" type="number" step="0.5" value="10" /></div>
-            <div class="field"><label>Avkastningskrav %</label><input id="dcfDisc" class="input" type="number" step="0.5" value="9.5" /></div>
-            <div class="field"><label>Evig tillväxt %</label><input id="dcfTerm" class="input" type="number" step="0.25" value="2.5" /></div>
-          </div>
-          <div class="grid-2" style="margin-bottom:10px;">
-            <div class="kpi"><div class="kpi-label">DCF Motiverat Värde</div><div id="dcfIntrinsic" class="kpi-value pos">–</div></div>
-            <div class="kpi"><div class="kpi-label">Säkerhetsmarginal</div><div id="dcfMargin" class="kpi-value">–</div></div>
-          </div>
-          <div class="table-wrap" style="margin-bottom:10px;">
-            <table>
-              <thead>
-                <tr><th>DCF-scenario</th><th>Motiverat</th><th>Mot kurs</th></tr>
-              </thead>
-              <tbody id="dcfScenarios"></tbody>
-            </table>
-          </div>
-          <div class="chart-wrap sm" style="height:170px;"><canvas id="dcfCanvas"></canvas></div>
-        </div>
-
-        <div class="card">
-          <div class="card-header"><div class="card-title">Fundamental Kvalitetschecklista</div></div>
-          <div id="fundChecklist"></div>
-          <div class="card-title" style="font-size:0.88rem; margin:12px 0 8px;">Justera Nyckeltal från Rapport</div>
-          <div id="fundEditForm" class="form-row" style="margin-bottom:0;">
-            <div class="field" style="min-width:80px;"><label>P/E</label><input id="inPe" class="input" type="number" step="0.1" /></div>
-            <div class="field" style="min-width:80px;"><label>P/B</label><input id="inPb" class="input" type="number" step="0.1" /></div>
-            <div class="field" style="min-width:80px;"><label>ROE %</label><input id="inRoe" class="input" type="number" step="0.1" /></div>
-            <div class="field" style="min-width:80px;"><label>ROIC %</label><input id="inRoic" class="input" type="number" step="0.1" /></div>
-            <div class="field" style="min-width:80px;"><label>D/E</label><input id="inDe" class="input" type="number" step="0.01" /></div>
-            <div class="field" style="min-width:80px;"><label>Utd. %</label><input id="inDiv" class="input" type="number" step="0.1" /></div>
-            <div class="field" style="min-width:85px;"><label>EPS-tillv %</label><input id="inEpsGrowth" class="input" type="number" step="0.1" /></div>
-            <div class="field" style="min-width:85px;"><label>Nettomarg %</label><input id="inNetMargin" class="input" type="number" step="0.1" /></div>
-            <div class="field" style="min-width:85px;"><label>FCF Yield %</label><input id="inFcfYield" class="input" type="number" step="0.1" /></div>
-            <button id="saveFundBtn" class="btn btn-primary btn-sm">Spara</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header"><div class="card-title">Fundamental Screener – Alla Aktier i Bevakningslistan</div></div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr><th>Ticker</th><th>Kurs</th><th>P/E</th><th>P/B</th><th>ROE</th><th>Skuld/EK</th><th>Utdelning</th><th>Poäng</th><th>Glenn Score</th><th></th></tr>
-            </thead>
-            <tbody id="fundScreenerBody"></tbody>
-          </table>
-        </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Ticker</th>
+              <th>Bolag</th>
+              <th>Land</th>
+              <th>Anteckning</th>
+              <th style="text-align: right;">Åtgärd</th>
+            </tr>
+          </thead>
+          <tbody id="watchlistBody"></tbody>
+        </table>
       </div>
     </section>
-
-    <!-- 3. JOURNAL, RISK & BACKUP -->
-    <section id="tab-tools" class="tab-panel">
-      <div class="grid-3">
-        <div class="card" style="margin-bottom:0;">
-          <div class="card-header"><div class="card-title">Position Sizing-kalkylator</div></div>
-          <div class="form-row">
-            <div class="field"><label>Kapital (kr)</label><input id="rsCap" class="input" type="number" value="100000" /></div>
-            <div class="field"><label>Risk (%)</label><input id="rsRisk" class="input" type="number" step="0.5" value="1" /></div>
-            <div class="field"><label>Entry</label><input id="rsEntry" class="input" type="number" step="0.1" value="250" /></div>
-            <div class="field"><label>Stop-loss</label><input id="rsStop" class="input" type="number" step="0.1" value="238" /></div>
-          </div>
-          <div class="kpi"><div class="kpi-label">Rekommenderad Positionsstorlek</div><div id="rsOut" class="kpi-value pos" style="font-size:1.05rem;">–</div></div>
-        </div>
-
-        <div class="card" style="margin-bottom:0;">
-          <div class="card-header"><div class="card-title">Journal-statistik</div></div>
-          <div class="grid-3" style="margin-bottom:8px;">
-            <div class="kpi"><div class="kpi-label">Affärer</div><div id="jCount" class="kpi-value">0</div></div>
-            <div class="kpi"><div class="kpi-label">Win Rate</div><div id="jWinRate" class="kpi-value">0%</div></div>
-            <div class="kpi"><div class="kpi-label">Realiserad PnL</div><div id="jPnl" class="kpi-value">0 kr</div></div>
-          </div>
-          <div class="chart-wrap xs"><canvas id="journalCanvas"></canvas></div>
-        </div>
-
-        <div class="card" style="margin-bottom:0;">
-          <div class="card-header"><div class="card-title">Backup &amp; Återställning (JSON / CSV)</div></div>
-          <div class="form-row" style="flex-direction:column; align-items:stretch;">
-            <button id="exportJsonBtn" class="btn btn-primary">Ladda ner JSON-backup</button>
-            <label class="btn file-label" style="justify-content:center;">
-              <span>Återställ JSON-backup</span>
-              <input id="importJsonInput" type="file" accept=".json" />
-            </label>
-            <button id="exportJournalCsvBtn" class="btn">Exportera Journal till CSV</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="card" style="margin-top:16px;">
-        <div class="card-header"><div class="card-title">Egen Handelsjournal (Lämna Exit tom för öppen position)</div></div>
-        <div class="form-row">
-          <div class="field"><label>Aktie</label><input id="jSym" class="input" placeholder="VOLV-B.ST" /></div>
-          <div class="field"><label>Antal</label><input id="jQty" class="input" type="number" value="50" /></div>
-          <div class="field"><label>Entry</label><input id="jEntry" class="input" type="number" step="0.1" value="250" /></div>
-          <div class="field"><label>Exit (valfri)</label><input id="jExit" class="input" type="number" step="0.1" placeholder="Öppen om tom" /></div>
-          <div class="field" style="flex:1;"><label>Anteckning</label><input id="jNote" class="input" placeholder="Anledning till affären..." /></div>
-          <button id="addTradeBtn" class="btn btn-primary">+ Logga Affär</button>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr><th>Datum</th><th>Aktie</th><th>Antal</th><th>Entry</th><th>Exit</th><th>PnL</th><th>Anteckning</th><th></th></tr>
-            </thead>
-            <tbody id="journalBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <div class="footer-note">Beyonde Trader Pro • Technical &amp; Fundamental Analysis • No API Keys or Login • For analysis &amp; education only, not financial advice.</div>
   </div>
 
-  <script src="./engine.js"></script>
-  <script src="./charts.js"></script>
-  <script src="./app.js"></script>
+  <!-- Bevakningslistan längst ner på sidan -->
+  <footer class="bottom-watchlist-section" id="bottomWatchlist" aria-label="Bevakningslista längst ner">
+    <div class="bottom-inner">
+      <div class="bottom-header">
+        <div>
+          <h2>Bevakningslista (längst ner på sidan)</h2>
+          <p>Snabböversikt där du direkt kan lägga till eller ta bort aktier utan att scrolla upp.</p>
+        </div>
+        <span class="badge" id="bottomCountBadge">0 aktier</span>
+      </div>
+
+      <div class="bottom-chips" id="bottomChips"></div>
+
+      <form class="bottom-quick-add" id="bottomAddForm">
+        <input id="bottomTickerInput" type="text" placeholder="Ny ticker (t.ex. INVE-B.ST)" required />
+        <input id="bottomNameInput" type="text" placeholder="Bolagsnamn (valfritt)" />
+        <select id="bottomCountrySelect">
+          <option value="Sverige (SE)">Sverige (SE)</option>
+          <option value="USA (US)">USA (US)</option>
+          <option value="Norge (NO)">Norge (NO)</option>
+          <option value="Danmark (DK)">Danmark (DK)</option>
+          <option value="Finland (FI)">Finland (FI)</option>
+          <option value="Tyskland (DE)">Tyskland (DE)</option>
+          <option value="Storbritannien (GB)">Storbritannien (GB)</option>
+          <option value="Frankrike (FR)">Frankrike (FR)</option>
+          <option value="Schweiz (CH)">Schweiz (CH)</option>
+          <option value="Nederländerna (NL)">Nederländerna (NL)</option>
+          <option value="Spanien (ES)">Spanien (ES)</option>
+          <option value="Italien (IT)">Italien (IT)</option>
+          <option value="Japan (JP)">Japan (JP)</option>
+          <option value="Sydkorea (KR)">Sydkorea (KR)</option>
+          <option value="Kina / Hongkong (CN/HK)">Kina / Hongkong (CN/HK)</option>
+          <option value="Indien (IN)">Indien (IN)</option>
+          <option value="Taiwan (TW)">Taiwan (TW)</option>
+          <option value="Kanada (CA)">Kanada (CA)</option>
+          <option value="Australien (AU)">Australien (AU)</option>
+          <option value="Brasilien (BR)">Brasilien (BR)</option>
+          <option value="Annat land / Globalt">Annat land / Globalt</option>
+        </select>
+        <button type="submit" class="btn-primary">+ Lägg till nere</button>
+      </form>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const STORAGE_KEY = "global_aktie_bevakningslista_v1";
+
+    // Ingen förifylld e-postadress — helt ren lista utan personliga mailadresser
+    const DEFAULT_STOCKS = [
+      { id: crypto.randomUUID(), ticker: "INVE-B.ST", name: "Investor B", country: "Sverige (SE)", note: "Investmentbolag" },
+      { id: crypto.randomUUID(), ticker: "MSFT", name: "Microsoft Corp.", country: "USA (US)", note: "Moln & AI" },
+      { id: crypto.randomUUID(), ticker: "ASML.AS", name: "ASML Holding", country: "Nederländerna (NL)", note: "Halvledare" },
+      { id: crypto.randomUUID(), ticker: "7203.T", name: "Toyota Motor Corp.", country: "Japan (JP)", note: "Bilar & hybrid" }
+    ];
+
+    let stocks = [];
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
+    }
+
+    function sanitizeItem(item) {
+      const cleaned = {
+        id: item.id || crypto.randomUUID(),
+        ticker: String(item.ticker || "").trim().toUpperCase(),
+        name: String(item.name || "").trim(),
+        country: String(item.country || "Annat land / Globalt").trim(),
+        note: String(item.note || "").trim()
+      };
+      // Ta bort eventuell e-postadress om någon råkat klistras in i anteckning/namn
+      const emailRegex = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
+      cleaned.name = cleaned.name.replace(emailRegex, "").trim();
+      cleaned.note = cleaned.note.replace(emailRegex, "").trim();
+      return cleaned;
+    }
+
+    function loadStocks() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          stocks = [...DEFAULT_STOCKS];
+          saveStocks();
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          stocks = parsed.map(sanitizeItem).filter((s) => s.ticker.length > 0);
+        } else {
+          stocks = [...DEFAULT_STOCKS];
+        }
+      } catch {
+        stocks = [...DEFAULT_STOCKS];
+      }
+    }
+
+    function saveStocks() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(stocks));
+    }
+
+    function addStock(ticker, name, country, note = "") {
+      const cleanTicker = String(ticker || "").trim().toUpperCase();
+      if (!cleanTicker) return;
+
+      const exists = stocks.some(
+        (s) => s.ticker === cleanTicker && s.country === country
+      );
+      if (exists) {
+        showToast(`${cleanTicker} finns redan i listan för ${country}`);
+        return;
+      }
+
+      const newStock = sanitizeItem({
+        id: crypto.randomUUID(),
+        ticker: cleanTicker,
+        name: name || cleanTicker,
+        country: country || "Annat land / Globalt",
+        note
+      });
+
+      stocks.push(newStock);
+      saveStocks();
+      render();
+      showToast(`La till ${newStock.ticker}`);
+    }
+
+    function removeStock(id) {
+      const target = stocks.find((s) => s.id === id);
+      stocks = stocks.filter((s) => s.id !== id);
+      saveStocks();
+      render();
+      if (target) {
+        showToast(`Tog bort ${target.ticker}`);
+      }
+    }
+
+    function updateCountryFilterOptions() {
+      const select = document.getElementById("filterCountry");
+      const currentValue = select.value;
+      const countries = [...new Set(stocks.map((s) => s.country))].sort((a, b) =>
+        a.localeCompare(b, "sv")
+      );
+
+      select.innerHTML = `<option value="ALL">Alla länder (${stocks.length})</option>`;
+      countries.forEach((c) => {
+        const opt = document.createElement("option");
+        opt.value = c;
+        opt.textContent = c;
+        select.appendChild(opt);
+      });
+
+      if ([...select.options].some((o) => o.value === currentValue)) {
+        select.value = currentValue;
+      } else {
+        select.value = "ALL";
+      }
+    }
+
+    function render() {
+      updateCountryFilterOptions();
+
+      const searchQuery = document.getElementById("searchInput").value.trim().toLowerCase();
+      const selectedCountry = document.getElementById("filterCountry").value;
+
+      const filtered = stocks.filter((s) => {
+        const matchesCountry = selectedCountry === "ALL" || s.country === selectedCountry;
+        const matchesQuery =
+          !searchQuery ||
+          s.ticker.toLowerCase().includes(searchQuery) ||
+          s.name.toLowerCase().includes(searchQuery) ||
+          s.country.toLowerCase().includes(searchQuery) ||
+          s.note.toLowerCase().includes(searchQuery);
+        return matchesCountry && matchesQuery;
+      });
+
+      // Uppdatera räknare
+      const labelText = `${stocks.length} ${stocks.length === 1 ? "bevakad aktie" : "bevakade aktier"}`;
+      document.getElementById("countBadge").textContent = labelText;
+      document.getElementById("bottomCountBadge").textContent =
+        `${stocks.length} ${stocks.length === 1 ? "aktie" : "aktier"}`;
+
+      // Rendera huvudtabell
+      const tbody = document.getElementById("watchlistBody");
+      tbody.innerHTML = "";
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" class="empty-state">
+              Inga aktier matchar filtret. Lägg till nya aktier ovan eller längst ner på sidan.
+            </td>
+          </tr>
+        `;
+      } else {
+        filtered.forEach((s) => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td><span class="ticker-pill">${escapeHtml(s.ticker)}</span></td>
+            <td>${escapeHtml(s.name)}</td>
+            <td><span class="country-tag">${escapeHtml(s.country)}</span></td>
+            <td>${escapeHtml(s.note || "—")}</td>
+            <td style="text-align: right;">
+              <button type="button" class="btn-danger-soft" data-remove-id="${escapeHtml(s.id)}">Ta bort</button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      // Rendera chips längst ner på sidan
+      const bottomChips = document.getElementById("bottomChips");
+      bottomChips.innerHTML = "";
+
+      if (stocks.length === 0) {
+        bottomChips.innerHTML = `<p style="color: var(--muted); font-size: 0.9rem;">Listan är tom. Lägg till din första aktie nedan.</p>`;
+      } else {
+        stocks.forEach((s) => {
+          const chip = document.createElement("div");
+          chip.className = "stock-chip";
+          chip.innerHTML = `
+            <strong>${escapeHtml(s.ticker)}</strong>
+            <span>${escapeHtml(s.name)}</span>
+            <span class="country-tag">${escapeHtml(s.country)}</span>
+            <button type="button" class="chip-remove" title="Ta bort ${escapeHtml(s.ticker)}" data-remove-id="${escapeHtml(s.id)}">&times;</button>
+          `;
+          bottomChips.appendChild(chip);
+        });
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    // Händelselyssnare
+    document.getElementById("addStockForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const ticker = document.getElementById("tickerInput").value;
+      const name = document.getElementById("nameInput").value;
+      const country = document.getElementById("countrySelect").value;
+      const note = document.getElementById("noteInput").value;
+
+      addStock(ticker, name, country, note);
+      e.target.reset();
+      document.getElementById("tickerInput").focus();
+    });
+
+    document.getElementById("bottomAddForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const ticker = document.getElementById("bottomTickerInput").value;
+      const name = document.getElementById("bottomNameInput").value;
+      const country = document.getElementById("bottomCountrySelect").value;
+
+      addStock(ticker, name, country, "");
+      e.target.reset();
+      document.getElementById("bottomTickerInput").focus();
+    });
+
+    document.querySelectorAll(".preset-chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        addStock(btn.dataset.ticker, btn.dataset.name, btn.dataset.country, "Snabbval");
+      });
+    });
+
+    document.addEventListener("click", (e) => {
+      const removeBtn = e.target.closest("[data-remove-id]");
+      if (removeBtn) {
+        removeStock(removeBtn.dataset.removeId);
+      }
+    });
+
+    document.getElementById("searchInput").addEventListener("input", render);
+    document.getElementById("filterCountry").addEventListener("change", render);
+
+    document.getElementById("clearAllBtn").addEventListener("click", () => {
+      if (stocks.length === 0) return;
+      stocks = [];
+      saveStocks();
+      render();
+      showToast("Alla aktier borttagna");
+    });
+
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(stocks, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "bevakningslista.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Exporterade bevakningslista.json");
+    });
+
+    loadStocks();
+    render();
+  </script>
 </body>
 </html>
